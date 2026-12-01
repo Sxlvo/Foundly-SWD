@@ -13,7 +13,15 @@ import java.sql.SQLException;
 @WebServlet(name = "RegistrazioneUtenteServlet", value = "/registrazione-utente")
 public class RegistrazioneUtenteServlet extends HttpServlet {
 
-    private final UtenteService utenteService = new UtenteService();
+    private final UtenteService utenteService;
+
+    public RegistrazioneUtenteServlet() {
+        this(new UtenteService());
+    }
+
+    RegistrazioneUtenteServlet(UtenteService utenteService) {
+        this.utenteService = utenteService;
+    }
 
     // Pattern password: Min 8 char, 1 Maiusc, 1 Minusc, 1 Numero, 1 Speciale (@$!%*?&._#-)
     private static final String PASSWORD_PATTERN =

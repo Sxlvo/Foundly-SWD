@@ -89,6 +89,7 @@ The launcher uses the configured Aiven service by default. To use another servic
 
 - [Lab 1 CI/CD](CICD.md)
 - [Lab 2a · Docker](Docker.md)
+- [Lab 3 · Unit Testing](testing.md)
 
 ## 👥 Authors
 
