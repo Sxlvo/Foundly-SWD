@@ -2,21 +2,15 @@
 
 ## Configurazione
 
-In `pom.xml` abbiamo aggiornato `jacoco-maven-plugin` alla versione **`0.8.16`** con tre esecuzioni:
-- `prepare-agent` per strumentare il bytecode durante i test Surefire;
-- `report` (fase `test`) per generare `target/site/jacoco/index.html` e `jacoco.xml`;
-- `check` (fase `verify`) con regole applicate per **`PACKAGE`**: **`80%` righe (`LINE`)**, **`75%` rami (`BRANCH`)** e **`100%` classi (`CLASS`)**.
+In `pom.xml` abbiamo aggiornato JaCoCo alla versione **0.8.16**. `prepare-agent` raccoglie i dati durante i test e `report` genera i report HTML e XML. Durante `verify`, `check` blocca la build se un package scende sotto l’**80% delle righe, il 75% dei rami o il 100% delle classi**.
 
-## Analisi prima e dopo i nuovi test
+## Scelta dei test e risultati
 
-Alla prima esecuzione di `./mvnw clean verify` il controllo `jacoco:check` ha bloccato la build con **8 violazioni**:
-- globale iniziale: **`81.0%` righe** (`1670/2061`), **`61.5%` rami** (`486/790`), **`43/46` classi**;
-- `controller`: `85%` classi (mancavano `DropPointServlet`, `IndexServlet`, `SearchServlet`) e `67.7%` rami;
-- `model.service`: `65.3%` righe e `43.8%` rami (scoperti `aggiornaProfilo`, `resetPasswordByEmail`, `cancellaUtente` e vari rami di `DropPointService` ed `EmailService`);
-- `model.dao`: `77.9%` righe e `56.8%` rami (scoperti `doRetrieveByStato`, `doUpdateProfilo`, `setDataRitiroIfNull` e i rami `SQLException` / `0` righe aggiornate);
-- `model` (`ConPool`): `21.4%` righe e `0%` rami.
+Partivamo già da **186 test**, con l’**81,0% delle righe** e il **61,5% dei rami** coperti. La prima build si è fermata con **8 violazioni** perché le soglie valgono per ogni package. Le lacune più importanti erano nei servizi, nell’accesso ai dati e in tre servlet senza test dedicati.
 
-Per isolare senza rete né variabili d'ambiente reali `ConPool` ed `EmailService`, abbiamo aggiunto due overload package-private (`ConPool.getConnection(Function)` ed `EmailService(Consumer<Runnable>)`), mantenendo invariati i costruttori/metodi pubblici usati in produzione. Aggiungendo `ConPoolTest`, i 3 test servlet mancanti e i casi scoperti su service, DAO e controller (totale **195 test**), `clean verify` supera tutte le soglie:
+Con il tempo disponibile abbiamo preferito le classi che prendono decisioni o scrivono dati. Un errore nel servizio di recupero password può impedire l’accesso all’utente. Un DAO che segnala successo quando il database ha aggiornato zero righe può far credere che una modifica sia stata salvata. Abbiamo incluso le servlet scoperte perché gestiscono richieste che arrivano dal sito. I modelli che contengono soprattutto dati erano già raggiunti dai test e aggiungere altri controlli sui getter avrebbe coperto meno comportamenti utili. I mock ci hanno permesso di riprodurre gli errori senza avviare MySQL o inviare email.
+
+Il numero alto dipende dalla copertura di partenza e da quanti esiti verifica la suite finale. Un solo test sul recupero password, per esempio, esercita tre percorsi del codice con un’email assente, un aggiornamento riuscito e uno fallito. Abbiamo ampliato anche i test esistenti, quindi il totale di **195 test** racconta solo una parte del lavoro. La copertura dei rami nei servizi è passata dal **43,8% all’88,5%** e nei DAO dal **56,8% al 77,9%**. La tabella riporta i risultati finali di `clean verify`.
 
 | Package | Classi | Righe | Rami |
 | :--- | :---: | :---: | :---: |
@@ -28,6 +22,8 @@ Per isolare senza rete né variabili d'ambiente reali `ConPool` ed `EmailService
 | `model.bean` / `enums` | `14/14` (100%) | `100.0%` | — |
 | **Totale progetto** | **`46/46` (100%)** | **`98.7%`** | **`81.7%`** |
 
-## Piano di miglioramento
+Su Codecov lo stesso report vale **93,41%** perché le righe parzialmente coperte sono conteggiate come mancate. Lo zero precedente nel grafico era legato al caricamento del report. [Report Codecov](https://app.codecov.io/github/sxlvo/foundly-swd/commit/8f2da384ea504636c822ce1eb1f8d1cb34103fd4)
 
-Le poche righe/rami ancora scoperti riguardano rami difensivi secondari in `AreaDropPointServlet`, `ProfiloDropPointServlet`, `DettaglioSegnalazioneServlet` e il blocco `ClassNotFoundException` del driver JDBC in `ConPool`. Nei prossimi interventi prevediamo di coprire i casi limite sui parametri opzionali delle servlet Drop-Point e monitorare eventuali cali su PR tramite Codecov.
+## Dove ci siamo fermati
+
+Ci siamo fermati dopo aver verificato i flussi principali e superato le soglie in ogni package. Restano alcuni casi meno frequenti, come certi parametri opzionali dei Drop-Point e l’assenza del driver JDBC. Con più tempo partiremmo dai parametri opzionali, perché possono cambiare il risultato visibile all’utente. Le prove con MySQL e posta reali richiedono un ambiente di integrazione dedicato.
