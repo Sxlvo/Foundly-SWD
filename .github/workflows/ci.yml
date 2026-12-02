@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  checks: write
 
 jobs:
   build-and-test:
@@ -26,5 +27,44 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Build and run tests
+      - name: Build, run tests and enforce JaCoCo quality gates
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
+
+      - name: Publish JUnit test report
+        uses: dorny/test-reporter@v2
+        if: success() || failure()
+        with:
+          name: Maven Test Results
+          path: target/surefire-reports/*.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        if: success() || failure()
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          file: ./target/site/jacoco/jacoco.xml
+          flags: unittests
+          name: codecov-umbrella
+          fail_ci_if_error: false
+
+      - name: Upload test results to Codecov
+        uses: codecov/test-results-action@v1
+        if: ${{ !cancelled() }}
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          directory: ./target/surefire-reports
+          fail_ci_if_error: false
+
+      - name: Run PITest mutation testing with quality gates
+        run: ./mvnw --batch-mode --no-transfer-progress org.pitest:pitest-maven:mutationCoverage
+
+      - name: Upload JaCoCo and PITest HTML reports
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: quality-reports
+          path: |
+            target/site/jacoco/
+            target/pit-reports/

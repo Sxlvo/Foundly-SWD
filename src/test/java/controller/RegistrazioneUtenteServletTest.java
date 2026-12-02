@@ -139,34 +139,70 @@ class RegistrazioneUtenteServletTest {
 
     @Test
     void testDoPost_CampoObbligatorioMancante() throws ServletException, IOException {
+        when(request.getRequestDispatcher(JSP_REGISTRAZIONE)).thenReturn(dispatcher);
+        String[] campi = {"nome", "cognome", "username", "email", "password", "telefono"};
+        for (String campo : campi) {
+            setupParametriValidi();
+            when(request.getParameter(campo)).thenReturn(null);
+            servlet.doPost(request, response);
+        }
         setupParametriValidi();
         when(request.getParameter("nome")).thenReturn("   ");
-        when(request.getRequestDispatcher(JSP_REGISTRAZIONE)).thenReturn(dispatcher);
-
         servlet.doPost(request, response);
 
         ArgumentCaptor<Object> erroreCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(request).setAttribute(eq("errore"), erroreCaptor.capture());
+        verify(request, org.mockito.Mockito.times(campi.length + 1)).setAttribute(eq("errore"), erroreCaptor.capture());
         assertEquals("Tutti i campi sono obbligatori.", erroreCaptor.getValue());
 
-        verify(dispatcher).forward(request, response);
+        verify(dispatcher, org.mockito.Mockito.times(campi.length + 1)).forward(request, response);
         verifyNoInteractions(utenteService);
     }
 
     @Test
-    void testDoPost_CampoOltreLunghezzaMassima() throws ServletException, IOException {
-        setupParametriValidi();
-        when(request.getParameter("username")).thenReturn("u".repeat(31));
+    void testDoPost_CampoOltreLunghezzaMassima() throws ServletException, IOException, SQLException {
         when(request.getRequestDispatcher(JSP_REGISTRAZIONE)).thenReturn(dispatcher);
 
+        setupParametriValidi();
+        when(request.getParameter("nome")).thenReturn("n".repeat(51));
+        servlet.doPost(request, response);
+
+        setupParametriValidi();
+        when(request.getParameter("cognome")).thenReturn("c".repeat(51));
+        servlet.doPost(request, response);
+
+        setupParametriValidi();
+        when(request.getParameter("username")).thenReturn("u".repeat(31));
+        servlet.doPost(request, response);
+
+        setupParametriValidi();
+        when(request.getParameter("email")).thenReturn("e".repeat(96) + "@a.it");
         servlet.doPost(request, response);
 
         ArgumentCaptor<Object> erroreCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(request).setAttribute(eq("errore"), erroreCaptor.capture());
+        verify(request, org.mockito.Mockito.times(4)).setAttribute(eq("errore"), erroreCaptor.capture());
         assertEquals("Uno o più campi superano la lunghezza massima consentita.", erroreCaptor.getValue());
 
-        verify(dispatcher).forward(request, response);
+        verify(dispatcher, org.mockito.Mockito.times(4)).forward(request, response);
         verifyNoInteractions(utenteService);
+    }
+
+    @Test
+    void testDoPost_LimitiLunghezzaEsattiConsentiti() throws ServletException, IOException, SQLException {
+        setupParametriValidi();
+        String nome50 = "n".repeat(50);
+        String cognome50 = "c".repeat(50);
+        String user30 = "u".repeat(30);
+        String email100 = "e".repeat(92) + "@test.it";
+        when(request.getParameter("nome")).thenReturn(nome50);
+        when(request.getParameter("cognome")).thenReturn(cognome50);
+        when(request.getParameter("username")).thenReturn(user30);
+        when(request.getParameter("email")).thenReturn(email100);
+        when(request.getContextPath()).thenReturn("/Foundly");
+        when(utenteService.registraUtente(nome50, cognome50, user30, email100, "PassSicura1!", "3331234567"))
+                .thenReturn(true);
+
+        servlet.doPost(request, response);
+        verify(response).sendRedirect("/Foundly/login?regOk=1");
     }
 
     @Test

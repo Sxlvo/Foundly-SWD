@@ -8,11 +8,13 @@ import jakarta.mail.internet.MimeMultipart;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
+import java.util.function.Consumer;
 
 public class EmailService {
     private final Session session;
     private final String mittente;
     private final String nomeMittente = "Foundly";
+    private final Consumer<Runnable> asyncRunner;
 
     // Palette Colori
     private static final String COLOR_PRIMARY = "#FB8C00"; // Arancione
@@ -25,6 +27,11 @@ public class EmailService {
     private static final String COLOR_MUTED   = "#757575"; // Testo Secondario (Grigio)
 
     public EmailService() {
+        this(task -> new Thread(task).start());
+    }
+
+    EmailService(Consumer<Runnable> asyncRunner) {
+        this.asyncRunner = asyncRunner;
         Properties props = new Properties();
         props.put("mail.smtp.auth", "true");
         props.put("mail.smtp.starttls.enable", "true");
@@ -184,8 +191,8 @@ public class EmailService {
             return;
         }
 
-        // Esecuzione in thread separato
-        new Thread(() -> {
+        // Esecuzione asincrona (o sincrona nei test unitari)
+        asyncRunner.accept(() -> {
             try {
                 MimeMessage message = new MimeMessage(session);
                 try {
@@ -213,7 +220,7 @@ public class EmailService {
                 System.err.println("❌ Errore invio email a " + destinatario + ": " + e.getMessage());
                 e.printStackTrace();
             }
-        }).start();
+        });
     }
 
     private String getTemplateHtml(String titolo, String contenuto) {

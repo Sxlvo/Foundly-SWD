@@ -11,6 +11,9 @@
     <img src="https://img.shields.io/badge/Tomcat-11-yellow" alt="Apache Tomcat" />
     <img src="https://img.shields.io/badge/Database-MySQL-blue" alt="MySQL" />
     <img src="https://img.shields.io/badge/Build-Maven-C71A36" alt="Maven" />
+    <a href="https://github.com/Sxlvo/Foundly-SWD/actions/workflows/ci.yml"><img src="https://github.com/Sxlvo/Foundly-SWD/actions/workflows/ci.yml/badge.svg" alt="Foundly CI" /></a>
+    <a href="https://codecov.io/gh/Sxlvo/Foundly-SWD"><img src="https://codecov.io/gh/Sxlvo/Foundly-SWD/branch/main/graph/badge.svg" alt="Code Coverage" /></a>
+    <a href="mutation.md"><img src="https://img.shields.io/badge/Mutation%20Score-85%25-brightgreen" alt="Mutation Score" /></a>
   </p>
 </div>
 
@@ -90,6 +93,8 @@ The launcher uses the configured Aiven service by default. To use another servic
 - [Lab 1 CI/CD](CICD.md)
 - [Lab 2a · Docker](Docker.md)
 - [Lab 3 · Unit Testing](testing.md)
+- [Lab 4 · Code Coverage](coverage.md)
+- [Lab 4 · Mutation Testing](mutation.md)
 
 ## 👥 Authors
 

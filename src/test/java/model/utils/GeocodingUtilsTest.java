@@ -22,6 +22,22 @@ class GeocodingUtilsTest {
 
         assertArrayEquals(new double[]{40.68, 14.76},
                 GeocodingUtils.getCoordinates("Via Roma", "Salerno", "SA", url -> connessione), 0.0001);
+        verify(connessione).setRequestMethod("GET");
+        verify(connessione).setRequestProperty("User-Agent", "FoundlyApp/1.0 (student.project@unisa.it)");
+    }
+
+    @Test
+    void testGetCoordinates_ArrayVuotoEHttpErrore() throws IOException {
+        HttpURLConnection vuota = mock(HttpURLConnection.class);
+        when(vuota.getResponseCode()).thenReturn(200);
+        when(vuota.getInputStream()).thenReturn(new ByteArrayInputStream("[]".getBytes(StandardCharsets.UTF_8)));
+        assertArrayEquals(new double[]{41.9028, 12.4964},
+                GeocodingUtils.getCoordinates("Ignota", "Salerno", "SA", url -> vuota), 0.0001);
+
+        HttpURLConnection erroreHttp = mock(HttpURLConnection.class);
+        when(erroreHttp.getResponseCode()).thenReturn(500);
+        assertArrayEquals(new double[]{41.9028, 12.4964},
+                GeocodingUtils.getCoordinates("Via Roma", "Salerno", "SA", url -> erroreHttp), 0.0001);
     }
 
     @Test

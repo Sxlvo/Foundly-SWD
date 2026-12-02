@@ -7,6 +7,7 @@ import model.utils.PasswordUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
@@ -24,7 +25,8 @@ import static org.mockito.Mockito.*;
 
 class UtenteServiceTest {
 
-    private UtenteService service; // Niente @InjectMocks qui
+    private UtenteService service;
+    private AutoCloseable mocks;
 
     @Mock private UtenteDAO utenteDAO;
 
@@ -32,17 +34,13 @@ class UtenteServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        MockitoAnnotations.openMocks(this);
+        mocks = MockitoAnnotations.openMocks(this);
         passwordUtilsMock = mockStatic(PasswordUtils.class);
 
-        // 1. Creiamo il service reale
         service = new UtenteService();
-
-        // 2. FORZIAMO il mock dentro il campo privato
         injectMock(service, "utenteDAO", utenteDAO);
     }
 
-    // Metodo helper per la Reflection
     private void injectMock(Object target, String fieldName, Object mock) throws Exception {
         Field field = target.getClass().getDeclaredField(fieldName);
         field.setAccessible(true);
@@ -50,20 +48,41 @@ class UtenteServiceTest {
     }
 
     @AfterEach
-    void tearDown() {
+    void tearDown() throws Exception {
         passwordUtilsMock.close();
+        mocks.close();
     }
 
     @Test
-    void testRegistraUtente_Successo() throws SQLException {
-        // Setup mocks
+    void testRegistraUtente_SuccessoEValoriDefault() throws SQLException {
         when(utenteDAO.doSave(any(Utente.class))).thenReturn(true);
+        passwordUtilsMock.when(() -> PasswordUtils.hashPassword("pass")).thenReturn("hashedPass");
 
-        passwordUtilsMock.when(() -> PasswordUtils.hashPassword(anyString())).thenReturn("hashedPass");
-
-        boolean result = service.registraUtente("Mario", "Rossi", "mario99", "mario@email.it", "pass", "123");
+        boolean result = service.registraUtente("Mario", "Rossi", "mario99", "mario@email.it", "pass", "3331234567");
 
         assertTrue(result);
+        ArgumentCaptor<Utente> captor = ArgumentCaptor.forClass(Utente.class);
+        verify(utenteDAO).doSave(captor.capture());
+        Utente salvato = captor.getValue();
+        assertEquals("Mario", salvato.getNome());
+        assertEquals("Rossi", salvato.getCognome());
+        assertEquals("mario99", salvato.getUsername());
+        assertEquals("mario@email.it", salvato.getEmail());
+        assertEquals("3331234567", salvato.getTelefono());
+        assertEquals("hashedPass", salvato.getPasswordHash());
+        assertEquals(Ruolo.UTENTE_BASE, salvato.getRuolo());
+        assertEquals(0, salvato.getPunteggio());
+        assertEquals("OCCHIO_DI_FALCO", salvato.getBadge());
+        assertNull(salvato.getImmagineProfilo());
+    }
+
+    @Test
+    void testRegistraUtente_DoSaveFalseLanciaSQLException() throws SQLException {
+        when(utenteDAO.doSave(any(Utente.class))).thenReturn(false);
+        passwordUtilsMock.when(() -> PasswordUtils.hashPassword(anyString())).thenReturn("hashedPass");
+
+        assertThrows(SQLException.class,
+                () -> service.registraUtente("Mario", "Rossi", "mario99", "mario@email.it", "pass", "123"));
     }
 
     @Test
@@ -90,65 +109,130 @@ class UtenteServiceTest {
     }
 
     @Test
-    void testLogin_Successo() {
+    void testLogin_SuccessoFallitoEUtenteNonTrovato() {
         Utente u = new Utente();
         u.setPasswordHash("hash123");
 
         when(utenteDAO.doRetrieveByEmail("test@email.it")).thenReturn(u);
+        when(utenteDAO.doRetrieveByEmail("ignoto@email.it")).thenReturn(null);
         passwordUtilsMock.when(() -> PasswordUtils.checkPassword("passwordVera", "hash123")).thenReturn(true);
-
-        Utente result = service.login("test@email.it", "passwordVera");
-        assertNotNull(result);
-    }
-
-    @Test
-    void testLogin_Fallito() {
-        Utente u = new Utente();
-        u.setPasswordHash("hash123");
-
-        when(utenteDAO.doRetrieveByEmail("test@email.it")).thenReturn(u);
         passwordUtilsMock.when(() -> PasswordUtils.checkPassword("passwordErrata", "hash123")).thenReturn(false);
 
-        Utente result = service.login("test@email.it", "passwordErrata");
-        assertNull(result);
+        assertSame(u, service.login("test@email.it", "passwordVera"));
+        assertNull(service.login("test@email.it", "passwordErrata"));
+        assertNull(service.login("ignoto@email.it", "qualsiasi"));
     }
 
     @Test
-    void testAggiornaPunteggioEBadge() {
+    void testResetPasswordByEmail() {
+        when(utenteDAO.doRetrieveByEmail("assente@email.it")).thenReturn(null);
+        assertFalse(service.resetPasswordByEmail("assente@email.it", "Nuova1!"));
+
+        Utente u = new Utente();
+        when(utenteDAO.doRetrieveByEmail("mario@email.it")).thenReturn(u);
+        passwordUtilsMock.when(() -> PasswordUtils.hashPassword("Nuova1!")).thenReturn("nuovoHash");
+        when(utenteDAO.updatePasswordByEmail("mario@email.it", "nuovoHash")).thenReturn(true, false);
+
+        assertTrue(service.resetPasswordByEmail("mario@email.it", "Nuova1!"));
+        assertEquals("nuovoHash", u.getPasswordHash());
+        assertFalse(service.resetPasswordByEmail("mario@email.it", "Nuova1!"));
+    }
+
+    @Test
+    void testAggiornaProfilo_TuttiICasi() {
+        assertFalse(service.aggiornaProfilo(null));
+
+        Utente idZero = new Utente();
+        idZero.setId(0L);
+        assertFalse(service.aggiornaProfilo(idZero));
+
         Utente u = new Utente();
         u.setId(1L);
-        u.setPunteggio(99);
-        u.setBadge("OCCHIO_DI_FALCO");
+        u.setUsername("mario99");
 
-        when(utenteDAO.updatePunteggioEBadge(u)).thenReturn(true);
+        Utente altro = new Utente();
+        altro.setId(2L);
+        when(utenteDAO.doRetrieveByUsername("mario99")).thenReturn(altro);
+        assertFalse(service.aggiornaProfilo(u));
 
-        boolean res = service.aggiornaPunteggioEBadge(u, 2);
+        // Stesso utente proprietario dello username
+        when(utenteDAO.doRetrieveByUsername("mario99")).thenReturn(u);
+        when(utenteDAO.updateProfilo(u)).thenReturn(true, false);
+        assertTrue(service.aggiornaProfilo(u));
+        assertFalse(service.aggiornaProfilo(u));
 
-        assertTrue(res);
-        assertEquals(101, u.getPunteggio());
-        assertEquals("DETECTIVE", u.getBadge());
+        // Username libero
+        when(utenteDAO.doRetrieveByUsername("mario99")).thenReturn(null);
+        when(utenteDAO.updateProfilo(u)).thenReturn(true);
+        assertTrue(service.aggiornaProfilo(u));
     }
 
     @Test
-    void testGetEmailAdmins() {
+    void testAggiornaPunteggioEBadge_SoglieECasiLimite() {
+        assertFalse(service.aggiornaPunteggioEBadge(null, 5));
+        Utente idZero = new Utente();
+        idZero.setId(0L);
+        assertFalse(service.aggiornaPunteggioEBadge(idZero, 5));
+
+        Utente u = new Utente();
+        u.setId(1L);
+        u.setPunteggio(2);
+        when(utenteDAO.updatePunteggioEBadge(u)).thenReturn(true);
+
+        // Punteggio negativo riportato a 0 -> OCCHIO_DI_FALCO
+        assertTrue(service.aggiornaPunteggioEBadge(u, -10));
+        assertEquals(0, u.getPunteggio());
+        assertEquals("OCCHIO_DI_FALCO", u.getBadge());
+
+        // 99 -> OCCHIO_DI_FALCO
+        assertTrue(service.aggiornaPunteggioEBadge(u, 99));
+        assertEquals(99, u.getPunteggio());
+        assertEquals("OCCHIO_DI_FALCO", u.getBadge());
+
+        // 100 -> DETECTIVE
+        assertTrue(service.aggiornaPunteggioEBadge(u, 1));
+        assertEquals(100, u.getPunteggio());
+        assertEquals("DETECTIVE", u.getBadge());
+
+        // 149 -> DETECTIVE
+        assertTrue(service.aggiornaPunteggioEBadge(u, 49));
+        assertEquals(149, u.getPunteggio());
+        assertEquals("DETECTIVE", u.getBadge());
+
+        // 150 -> SHERLOCK_HOLMES
+        assertTrue(service.aggiornaPunteggioEBadge(u, 1));
+        assertEquals(150, u.getPunteggio());
+        assertEquals("SHERLOCK_HOLMES", u.getBadge());
+
+        when(utenteDAO.updatePunteggioEBadge(u)).thenReturn(false);
+        assertFalse(service.aggiornaPunteggioEBadge(u, 1));
+    }
+
+    @Test
+    void testMetodiRecuperoClassificaEAdmin() {
         Utente admin = new Utente();
+        admin.setId(10L);
         admin.setRuolo(Ruolo.ADMIN);
         admin.setEmail("admin@foundly.it");
 
         Utente user = new Utente();
+        user.setId(11L);
         user.setRuolo(Ruolo.UTENTE_BASE);
         user.setEmail("user@foundly.it");
 
-        // Dobbiamo restituire una lista modificabile o fissa
-        List<Utente> lista = new ArrayList<>();
-        lista.add(admin);
-        lista.add(user);
-
+        List<Utente> lista = new ArrayList<>(List.of(admin, user));
         when(utenteDAO.doRetrieveAll()).thenReturn(lista);
+        when(utenteDAO.doRetrieveAllByPunteggio()).thenReturn(lista);
+        when(utenteDAO.doRetrieveByEmail("admin@foundly.it")).thenReturn(admin);
+        when(utenteDAO.doRetrieveById(10L)).thenReturn(admin);
+        when(utenteDAO.deleteById(11L)).thenReturn(true, false);
 
-        List<String> admins = service.getEmailAdmins();
-
-        assertEquals(1, admins.size());
-        assertEquals("admin@foundly.it", admins.get(0));
+        assertEquals(List.of("admin@foundly.it"), service.getEmailAdmins());
+        assertEquals(2, service.trovaTutti().size());
+        assertEquals(2, service.getClassificaUtenti().size());
+        assertSame(admin, service.trovaPerEmail("admin@foundly.it"));
+        assertSame(admin, service.trovaPerId(10L));
+        assertTrue(service.cancellaUtente(11L));
+        assertFalse(service.cancellaUtente(11L));
     }
 }
