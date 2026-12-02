@@ -144,29 +144,6 @@ public class UtenteService {
    LOGICA BADGE/PUNTEGGIO
    ========================== */
 
-    /**
-     * Ritorna il nome del badge (stringa ENUM) in base al punteggio.
-     * 0-2 punti  -> OCCHIO_DI_FALCO
-     * 3-4 punti  -> DETECTIVE
-     * >=5 punti  -> SHERLOCK_HOLMES
-     */
-    // in UtenteService
-
-    /**
-     * 0-2 punti  -> OCCHIO_DI_FALCO
-     * 3-4 punti  -> DETECTIVE
-     * >=5 punti  -> SHERLOCK_HOLMES
-     */
-    private String calcolaBadgePerPunteggio(int punti) {
-        if (punti >= 150) {
-            return "SHERLOCK_HOLMES";
-        } else if (punti >= 100) {
-            return "DETECTIVE";
-        } else {
-            return "OCCHIO_DI_FALCO";
-        }
-    }
-
     public boolean aggiornaPunteggioEBadge(Utente utente, int deltaPunti) {
         if (utente == null || utente.getId() <= 0) {
             return false;
@@ -177,7 +154,7 @@ public class UtenteService {
             nuovoPunteggio = 0;
         }
 
-        String nuovoBadge = calcolaBadgePerPunteggio(nuovoPunteggio);
+        String nuovoBadge = BadgePerPunteggio.calcola(nuovoPunteggio);
 
         utente.setPunteggio(nuovoPunteggio);
         utente.setBadge(nuovoBadge);

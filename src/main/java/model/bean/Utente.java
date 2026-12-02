@@ -2,7 +2,7 @@ package model.bean;
 
 import model.bean.enums.Ruolo;
 
-public class Utente {
+public /*@ nullable_by_default @*/ class Utente {
     private long id;
     private String username;
     private String email;
@@ -15,7 +15,8 @@ public class Utente {
     private byte[] immagineProfilo;
     private String immagineProfiloContentType;
 
-    private int punteggio;
+    private /*@ spec_public @*/ int punteggio;
+    //@ public invariant punteggio >= 0;
     private Ruolo ruolo;
     private String badge;
 
@@ -51,7 +52,16 @@ public class Utente {
         this.immagineProfiloContentType = immagineProfiloContentType;
     }
 
-    public int getPunteggio() { return punteggio; }
+    /*@ public normal_behavior
+      @   ensures \result == punteggio;
+      @*/
+    public /*@ pure @*/ int getPunteggio() { return punteggio; }
+
+    /*@ public normal_behavior
+      @   requires punteggio >= 0;
+      @   assignable this.punteggio;
+      @   ensures this.punteggio == punteggio;
+      @*/
     public void setPunteggio(int punteggio) { this.punteggio = punteggio; }
 
     public Ruolo getRuolo() { return ruolo; }
