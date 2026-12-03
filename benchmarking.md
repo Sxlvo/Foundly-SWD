@@ -1,36 +1,36 @@
 # Lab 6 · Microbenchmark di Foundly
 
-Abbiamo scelto due operazioni che possono pesare sulle richieste di Foundly. BCrypt richiede tempo di calcolo durante la registrazione e il login. La lettura delle foto delle segnalazioni può invece allocare molta memoria, soprattutto quando una pagina carica più immagini. Abbiamo eseguito le prove in locale, su un Mac Apple Silicon con Java 21.0.2.
+Abbiamo misurato due costi che si ripetono in Foundly. BCrypt richiede tempo di calcolo durante la registrazione e il login. Le foto delle segnalazioni, invece, possono richiedere molta memoria. Abbiamo usato JMH **1.37** su un Mac Apple Silicon con **Java 21.0.2**.
 
-## Foto delle segnalazioni · Baseline e miglioramento
+## Foto delle segnalazioni · Prima e dopo
 
-Prima della modifica, il DAO leggeva l'immagine due volte. La prima lettura serviva a controllare se la foto esisteva e la seconda a salvarla nell'oggetto della segnalazione. Per le righe grandi, il driver MySQL può allocare un nuovo array a ogni lettura. Abbiamo salvato il risultato della prima lettura in una variabile e riusato lo stesso array.
+Il DAO leggeva ogni foto due volte. La prima lettura serviva a capire se la foto esisteva e la seconda a salvarla nella segnalazione. Con le immagini grandi, ogni lettura può produrre una nuova copia. Abbiamo misurato questa versione, poi riusato l’array della prima lettura e rifatto la stessa prova.
 
-Per il confronto abbiamo usato il metodo reale del DAO e la lettura del driver MySQL su una riga di prova già in memoria. Abbiamo ripetuto entrambe le versioni con le stesse foto da 1 e 8 MiB, un thread, tre JVM separate, heap fisso a 256 MiB e iterazioni da un secondo. In ogni JVM abbiamo fatto tre iterazioni di warm-up e cinque di misura.
-
-| Dimensione foto | Memoria allocata per operazione, prima → dopo | Tempo medio prima → dopo |
+| Foto | Memoria allocata per operazione, prima → dopo | Tempo medio prima → dopo |
 | --- | ---: | ---: |
 | 1 MiB | circa 2 → 1 MiB | 0,037 → 0,019 ms (−49%) |
 | 8 MiB | circa 16 → 8 MiB | 0,274 → 0,166 ms (−39%) |
 
-Il risparmio è circa una copia per foto. L'array che serve alla segnalazione resta comunque in memoria e la query continua a trasferire la stessa immagine. I tempi riguardano la conversione della riga, mentre per misurare il beneficio sull'intera pagina servirebbe includere anche query e rete.
+Per entrambe le versioni abbiamo usato un thread, 3 JVM, heap di 256 MiB e, in ogni JVM, 3 iterazioni di warm-up e 5 di misura da 1 secondo. Il risparmio è di **circa una copia per foto**. L’array usato dalla segnalazione resta in memoria. La misura riguarda la conversione di una riga già caricata, quindi il tempo per la query e per il trasferimento dei dati resta fuori dal confronto.
 
-## BCrypt · Costo della registrazione e del login
+## BCrypt · Registrazione e login
 
-Abbiamo misurato l'hash e la verifica con password corrette ed errate, perché queste operazioni si ripetono a ogni registrazione o tentativo di accesso. Per misurare solo la verifica abbiamo preparato l'hash in anticipo, come accade al login quando l'hash è già salvato. Con JMH 1.37 abbiamo usato un thread, tre JVM per scenario e, in ciascuna JVM, tre iterazioni di warm-up e cinque di misura da due secondi.
+Con BCrypt abbiamo misurato tre operazioni. Nei due casi di login prepariamo l’hash prima della misura, perché Foundly lo ha già salvato quando l’utente accede. Abbiamo usato un thread, 3 JVM e, in ciascuna JVM, 3 iterazioni di warm-up e 5 di misura da 2 secondi.
 
 | Operazione | Tempo medio ± margine JMH |
 | --- | ---: |
-| Generazione dell'hash | 549,3 ± 10,3 ms/op |
-| Verifica della password corretta | 548,4 ± 20,3 ms/op |
-| Verifica della password errata | 550,2 ± 27,1 ms/op |
+| Generare l’hash | 549,3 ± 10,3 ms/op |
+| Verificare la password corretta | 548,4 ± 20,3 ms/op |
+| Verificare la password errata | 550,2 ± 27,1 ms/op |
 
-Le due verifiche hanno tempi simili perché BCrypt esegue il calcolo anche quando la password è errata. Abbiamo mantenuto il fattore di costo a 12. Abbassarlo ridurrebbe il tempo di risposta, ma renderebbe più economici anche i tentativi di indovinare una password.
+Anche con una password errata BCrypt deve eseguire il calcolo, quindi i tempi delle due verifiche sono simili. Un fattore di costo più basso renderebbe il login più veloce e faciliterebbe anche i tentativi di indovinare una password. Per questo lo abbiamo lasciato a **12**.
 
-## JU2JMH · Misura dei test esistenti
+## Due test convertiti con JU2JMH
 
-La conversione predefinita aveva copiato i sorgenti senza creare i benchmark attesi. Abbiamo usato la modalità che avvia i test tramite JUnit e aggiunto un controllo per interrompere la misura se il test manca o fallisce. In una JVM, con due iterazioni di warm-up e tre di misura da due secondi, il test che genera un hash e fa due verifiche ha impiegato circa 1,79 s. Il caso con hash nullo o malformato ha impiegato circa 0,60 ms, perché Foundly lo rifiuta prima di eseguire BCrypt. Questi tempi includono JUnit e le asserzioni. Nel secondo caso il margine di errore supera il valore medio.
+La conversione predefinita aveva copiato i sorgenti senza creare i benchmark. Abbiamo usato la modalità che avvia i test tramite JUnit e aggiunto un controllo per interrompere la misura se il test manca o fallisce.
+
+Con 1 JVM, 2 iterazioni di warm-up e 3 di misura da 2 secondi, l’intero test con un hash e due verifiche ha impiegato circa **1,79 s**. Il test sugli hash nulli o malformati ha impiegato circa **0,60 ms**, perché Foundly li rifiuta prima di eseguire BCrypt. I tempi includono JUnit e le asserzioni e sono indicativi.
 
 ## AMBER · Warm-up adattivo
 
-Abbiamo ripetuto la misura dell'hash con una JVM e il modello OSCNN, eseguito dal servizio JPT in Docker. Il modello ha fermato il warm-up alla centesima iterazione e AMBER ha usato quella finestra di 100 risultati per stimare **563,6 ± 29,4 ms/op**. La stima è vicina ai **549,3 ± 10,3 ms/op** del warm-up fisso e gli intervalli si sovrappongono. Abbiamo verificato l'arresto adattivo. Per confrontare precisione e durata delle due strategie servirebbero più prove nelle stesse condizioni.
+Abbiamo ripetuto il benchmark dell’hash con 1 JVM e il modello OSCNN, eseguito da JPT in Docker. Il modello ha fermato il warm-up alla **100ª iterazione**. AMBER ha usato quella finestra per stimare **563,6 ± 29,4 ms/op**. Il warm-up fisso aveva dato **549,3 ± 10,3 ms/op**. Le stime sono vicine e gli intervalli si sovrappongono. Per capire quale strategia sia più precisa o richieda meno tempo servirebbero più prove nelle stesse condizioni.

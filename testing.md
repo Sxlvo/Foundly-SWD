@@ -1,19 +1,13 @@
-# Lab 3 · Unit Testing
+# Lab 3 · Unit testing
 
-La suite di partenza contava **177 test passati** (`./mvnw clean verify`). Abbiamo preso come riferimento `LoginServletTest`, `RegistrazioneDropPointServletTest` e `UtenteServiceTest`, che usano Mockito per simulare servizi, DAO, `ConPool` e oggetti Jakarta Servlet senza avviare Tomcat o MySQL.
+Partivamo da **177 test**. Abbiamo rivisto la suite e trovato quattro controller senza test dedicati, tra cui la registrazione degli utenti. Abbiamo iniziato da lì perché un errore in quel passaggio può impedire l’accesso a Foundly o lasciare l’utente senza una risposta chiara.
 
-## Lacune trovate
+## Cosa abbiamo testato
 
-- Mancavano test dedicati per 4 controller su 20 (`RegistrazioneUtenteServlet`, `DropPointServlet`, `IndexServlet`, `SearchServlet`), inclusa tutta la registrazione cittadino.
-- `LoginServletTest` non verifica la rimozione dalla sessione di un ruolo precedente (`dropPoint` o `utente`), il timeout di sessione né il testo esatto dell'errore.
-- `UtenteServiceTest` usa `any(Utente.class)` in `registraUtente` senza controllare i valori iniziali del bean (`UTENTE_BASE`, punteggio `0`, `OCCHIO_DI_FALCO`) né `doSave == false`, e lascia scoperti `resetPasswordByEmail`, `aggiornaProfilo`, `cancellaUtente`, il login con email inesistente e la soglia `SHERLOCK_HOLMES`.
+Abbiamo aggiunto **9 test** per la registrazione con **JUnit 6.1.3** e **Mockito 5.24.0**. Coprono l’apertura del form, la registrazione riuscita, l’account duplicato, il database indisponibile e cinque casi di dati non validi. Quando l’input è errato, controlliamo anche che la servlet si fermi prima di chiamare il servizio.
 
-## Test aggiunti e difficoltà incontrate
+## Problemi incontrati
 
-Abbiamo creato `RegistrazioneUtenteServletTest` (**9 test**): `doGet`, registrazione valida con `trim` e redirect a `/Foundly/login?regOk=1`, account duplicato (**HTTP 409**), database indisponibile (**HTTP 503**) e 5 validazioni su input errati (campo vuoto, lunghezza eccessiva, password debole, email malformata, telefono non di 10 cifre) verificando `verifyNoInteractions(utenteService)`.
+La servlet creava il servizio al suo interno, quindi era difficile simulare il risultato della registrazione. Abbiamo aggiunto un costruttore che ci permette di passare un servizio finto nei test. Quando abbiamo simulato il guasto del database, il codice provava a scrivere nel log della servlet. Fuori da Tomcat mancava la configurazione del log, quindi abbiamo inizializzato la servlet con una configurazione simulata.
 
-Due problemi pratici risolti:
-- `RegistrazioneUtenteServlet` creava `new UtenteService()` nel campo `private final`: abbiamo aggiunto un costruttore package-private per iniettare il mock nei test, lasciando il costruttore pubblico vuoto a Tomcat.
-- Nel `catch (SQLException)` la servlet chiama `GenericServlet.log(...)`, che fuori da Tomcat lanciava `IllegalStateException` per `ServletConfig` nullo: risolto simulando `ServletConfig` e `ServletContext` con `servlet.init(servletConfig)` in `@BeforeEach`.
-
-Con `./mvnw --batch-mode --no-transfer-progress clean verify` passano **186 test su 186** e viene generato il WAR.
+Alla fine del Lab 3, `./mvnw clean verify` ha eseguito **186 test senza fallimenti** e ha prodotto il WAR. I casi rimasti aperti, come gli esiti del recupero password e alcune servlet senza test dedicati, hanno guidato il lavoro sulla copertura del Lab 4.

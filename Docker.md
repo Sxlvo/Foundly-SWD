@@ -1,15 +1,16 @@
 # Lab 2a · Containerizzazione di Foundly
 
-Il `Dockerfile` compila Foundly con Java 21 in una prima fase e copia il WAR nell’immagine Tomcat. L’immagine finale contiene solo ciò che serve per avviare l’app.
+Abbiamo diviso l’ambiente in due container. Il primo esegue Foundly su Tomcat e il secondo esegue MySQL. Il Dockerfile compila il WAR con Java 21 e lo copia nell’immagine finale. Docker Compose aspetta che MySQL sia pronto prima di avviare Foundly.
 
-Docker Compose avvia Foundly e MySQL in due container. Tomcat parte quando il controllo di salute di MySQL riesce. Il database usa il volume `db_data` e resta sulla rete Docker. Le password di prova vengono lette da file locali esclusi da Git e dal contesto di build.
+Entrambi i servizi hanno un controllo di salute e si riavviano se il processo termina con un errore. MySQL resta sulla rete Docker e salva i dati nel volume `db_data`. Le password vengono lette da file locali esclusi da Git e dal contesto usato per costruire l’immagine.
 
-## Guasto e recupero
+## Prove su Foundly
 
-Abbiamo fermato solo MySQL. Foundly rimaneva raggiungibile, ma una nuova registrazione restituiva HTTP 503 e mostrava «Registrazione non disponibile». Dopo il riavvio di MySQL la registrazione è riuscita con Tomcat ancora acceso.
-
-Poi abbiamo ricreato i container e verificato che un utente già registrato potesse ancora fare login. Il volume ha conservato i suoi dati.
+- **Guasto di MySQL.** Abbiamo fermato il database. Il sito era raggiungibile, ma la registrazione restituiva HTTP 503. Dopo il riavvio di MySQL, la registrazione è riuscita con Tomcat ancora acceso.
+- **Persistenza.** Abbiamo ricreato i container e fatto login con un utente già registrato. Il volume aveva conservato i dati.
 
 ## Confronto e pubblicazione
 
-SorrentoMarina copia nell’immagine un WAR già compilato e usa un file SQLite montato dal computer. In Foundly il Dockerfile compila il WAR e Compose gestisce MySQL come servizio separato con un volume nominato. Entrambi i workflow pubblicano dopo una CI riuscita su `main`. Foundly usa come tag il commit verificato e pubblica le immagini per `amd64` e `arm64`. [Workflow di riferimento](https://github.com/dardin88/SorrentoMarina/blob/21b0e18f42da5ef2f9759a07f1d02f8a99970f3c/.github/workflows/docker-build.yml) · [Pubblicazione verificata](https://github.com/Sxlvo/Foundly-SWD/actions/runs/45867699633) · [Tag su Docker Hub](https://hub.docker.com/r/sxlvo/foundly-swd/tags)
+SorrentoMarina usa un WAR già compilato e monta un file SQLite dal computer. Foundly compila il WAR nel Dockerfile e usa MySQL in un container con un volume nominato. Il confronto riguarda la configurazione. Le prove di guasto e persistenza riportate sopra sono state svolte su Foundly. [Configurazione di pubblicazione di riferimento](https://github.com/dardin88/SorrentoMarina/blob/21b0e18f42da5ef2f9759a07f1d02f8a99970f3c/.github/workflows/docker-build.yml)
+
+Dopo una CI riuscita su `main`, GitHub Actions pubblica su Docker Hub l’immagine del commit appena verificato, per `amd64` e `arm64`. Il tag è lo SHA del commit. Le credenziali sono nei segreti di GitHub Actions. [Run di pubblicazione](https://github.com/Sxlvo/Foundly-SWD/actions/runs/45867699633) · [Immagini su Docker Hub](https://hub.docker.com/r/sxlvo/foundly-swd/tags)

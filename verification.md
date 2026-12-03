@@ -1,26 +1,25 @@
 # Lab 5 · Verifica con JML
 
-## Cosa abbiamo verificato e perché
+Abbiamo scelto il punteggio e i badge perché un errore a **100 o 150 punti** può assegnare il badge sbagliato in classifica. Con JML abbiamo scritto le regole accanto al codice e le abbiamo controllate con **OpenJML 21.0.29**.
 
-Abbiamo scelto il punteggio dell’utente e l’assegnazione del badge. Sono regole visibili nella classifica e un errore al valore esatto di una soglia può assegnare il badge sbagliato. Possiamo verificare queste regole in isolamento, senza avviare Tomcat o MySQL.
+## Regole scritte
 
-In `Utente` l’invariante richiede un punteggio sempre maggiore o uguale a zero. Il setter richiede un valore non negativo, modifica solo il punteggio e garantisce che il valore salvato coincida con quello ricevuto. Il getter restituisce quel valore e non modifica lo stato. I campi facoltativi possono essere nulli, come nel modello già usato da Foundly.
+- **Invariante.** Il punteggio di un utente è sempre almeno zero.
+- **Precondizione e postcondizione.** Per impostare il punteggio si deve passare un valore non negativo. Dopo la chiamata il punteggio memorizzato deve coincidere con il valore passato. La chiamata modifica solo quel campo.
+- **Lettura del punteggio.** Il metodo restituisce il valore memorizzato senza modificare lo stato.
+- **Badge.** Sotto 100 punti si ottiene `OCCHIO_DI_FALCO`, da 100 a 149 `DETECTIVE` e da 150 in su `SHERLOCK_HOLMES`. Il calcolo del badge legge il punteggio senza modificare lo stato.
 
-Il contratto del badge prevede `OCCHIO_DI_FALCO` sotto 100 punti, `DETECTIVE` da 100 a 149 e `SHERLOCK_HOLMES` da 150 in su. La scelta del badge non modifica lo stato.
+## Risultati e difficoltà
 
-## Esiti e problemi incontrati
+**ESC** controlla le regole senza eseguire il codice. Ha verificato **27 metodi e costruttori in due classi**. In una copia abbiamo cambiato la condizione `>= 150` in `> 150` per simulare un errore. OpenJML ha segnalato che a 150 punti il codice avrebbe assegnato il badge sbagliato.
 
-**ESC, controllo senza eseguire il codice.** OpenJML ha verificato le due classi senza errori o avvisi, controllando in tutto 27 metodi e costruttori. Per vedere se ESC rilevava un errore, in una copia abbiamo cambiato `>= 150` in `> 150` lasciando il contratto corretto. A 150 punti il codice modificato avrebbe dato `DETECTIVE` al posto di `SHERLOCK_HOLMES`, ed ESC ha segnalato proprio quella violazione.
+**RAC** controlla le regole mentre il codice gira. La prima prova si fermava con un errore interno di OpenJML quando compilavamo tutto il servizio. Abbiamo quindi spostato il calcolo del badge in una classe più piccola, usata anche da Foundly. I controlli sono riusciti per **0, 99, 100, 149 e 150 punti**. Il tentativo di impostare `-1` ha violato la precondizione e il punteggio è rimasto a 150.
 
-**Problema con OpenJML.** Alla prima prova RAC, OpenJML si fermava con un errore interno mentre preparava l’intero servizio. Abbiamo separato il calcolo del badge in una classe più piccola, che Foundly usa nel flusso reale. Così abbiamo potuto eseguire RAC sulla regola del badge e sul modello utente.
-
-**RAC, controllo durante l’esecuzione.** Abbiamo provato 0, 99, 100, 149 e 150 punti. Il badge cambia nei punti attesi, a 100 e a 150. Poi abbiamo provato a salvare `-1` nel modello. Con i controlli RAC attivi, il valore è stato rifiutato e il punteggio è rimasto a 150.
-
-La prova sulla soglia ci ha mostrato che il contratto va scritto a partire dalla regola dell’app. Se contratto e codice condividono lo stesso errore, ESC può comunque trovarli coerenti. Abbiamo verificato il calcolo e il punteggio in memoria. La chiamata al DAO è controllata a parte con Mockito. Maven ha confermato **195 test passati** e le soglie JaCoCo rispettate.
+La prova sulle soglie ci ha mostrato perché conviene scrivere il contratto a partire dalla regola dell’app. Se il contratto copia la stessa condizione sbagliata del codice, la verifica può confermare che sono coerenti. La verifica riguarda il punteggio e il calcolo del badge in memoria. I test Maven verificano a parte la chiamata al DAO.
 
 ## Come ripetere la verifica
 
-Dalla radice del progetto, con Java 21 attivo, imposta `OPENJML_HOME` alla cartella in cui hai estratto [OpenJML 21.0.29](https://github.com/OpenJML/OpenJML/releases/tag/21.0.29). Su macOS si può usare `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` per selezionare Java 21. I comandi usano `target/classes` come classpath e tengono le classi RAC in `target/rac`.
+Usa Java 21 e imposta `OPENJML_HOME` sulla cartella in cui hai estratto OpenJML. Esegui i comandi dalla radice di Foundly. [OpenJML 21.0.29](https://github.com/OpenJML/OpenJML/releases/tag/21.0.29)
 
 ```bash
 export PATH="$OPENJML_HOME:$PATH"
