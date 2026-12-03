@@ -307,8 +307,9 @@ public class SegnalazioneDAO {
         s.setLatitudine(rs.getObject("latitudine", Double.class));
         s.setLongitudine(rs.getObject("longitudine", Double.class));
 
-        if (rs.getBytes("immagine") != null) {
-            s.setImmagine(rs.getBytes("immagine"));
+        byte[] immagine = rs.getBytes("immagine");
+        if (immagine != null) {
+            s.setImmagine(immagine);
             s.setImmagineContentType(rs.getString("immagine_content_type"));
         }
 

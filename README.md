@@ -96,6 +96,7 @@ The launcher uses the configured Aiven service by default. To use another servic
 - [Lab 4 · Code Coverage](coverage.md)
 - [Lab 4 · Mutation Testing](mutation.md)
 - [Lab 5 · Verifica con JML](verification.md)
+- [Lab 6 · Microbenchmark con JMH](benchmarking.md)
 
 ## 👥 Authors
 
