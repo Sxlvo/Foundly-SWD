@@ -44,7 +44,7 @@ jobs:
         if: success() || failure()
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          file: ./target/site/jacoco/jacoco.xml
+          files: ./target/site/jacoco/jacoco.xml
           disable_search: true
           flags: unittests
           name: codecov-umbrella
@@ -95,32 +95,57 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: java
+          build-mode: manual
           queries: security-and-quality
 
       - name: Build project
         run: ./mvnw --batch-mode --no-transfer-progress clean compile
 
       - name: Perform CodeQL Analysis
+        id: codeql
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:java/ci"
 
-      - name: Check for Dependabot alerts
-        run: |
-          RESPONSE=$(gh api "repos/${{ github.repository }}/dependabot/alerts?state=open" 2>&1) || {
-            echo "Impossibile interrogare le API Dependabot (verifica i permessi o l'attivazione di Dependabot alerts):"
-            echo "$RESPONSE"
-            if echo "$RESPONSE" | grep -qE "HTTP 403|HTTP 404|Resource not accessible by integration"; then
-              echo "::warning::Il token GITHUB_TOKEN non ha visibilità sugli alert Dependabot; controlla i risultati nella scheda Security."
-              exit 0
-            fi
-            exit 1
-          }
-          ALERTS=$(printf '%s' "$RESPONSE" | jq 'length')
-          echo "Alert Dependabot aperti rilevati: $ALERTS"
-          if [ "$ALERTS" -gt 0 ]; then
-            echo "Sono presenti alert Dependabot aperti!"
-            exit 1
-          fi
+      - name: Enforce CodeQL severity threshold
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CODEQL_RESULTS: ${{ steps.codeql.outputs.sarif-output }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          results_dir = os.environ.get("CODEQL_RESULTS")
+          reports = list(Path(results_dir).rglob("*.sarif")) if results_dir else []
+          if not reports:
+              raise SystemExit("CodeQL did not produce a SARIF report.")
+
+          blocking = 0
+          for report in reports:
+              for run in json.loads(report.read_text(encoding="utf-8"))["runs"]:
+                  tool = run["tool"]
+                  components = [tool["driver"], *tool.get("extensions", [])]
+                  scores = {
+                      rule["id"]: float(rule.get("properties", {}).get("security-severity", 0))
+                      for component in components
+                      for rule in component.get("rules", [])
+                  }
+                  for result in run.get("results", []):
+                      rule_id = result.get("ruleId") or result.get("rule", {}).get("id")
+                      if rule_id is None:
+                          raise SystemExit("CodeQL result has no rule ID.")
+                      if scores.get(rule_id, 0) >= 7.0:
+                          blocking += 1
+
+          print(f"CodeQL High or Critical results: {blocking}")
+          if blocking:
+              raise SystemExit("Review the CodeQL findings in GitHub Code scanning.")
+          PY
+
+      - name: Review dependency changes
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown

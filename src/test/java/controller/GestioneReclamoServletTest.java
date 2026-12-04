@@ -93,6 +93,10 @@ class GestioneReclamoServletTest {
         when(request.getParameter("idSegnalazione")).thenReturn("20");
         when(request.getParameter("codiceConsegna")).thenReturn("ABC123");
 
+        Reclamo reclamo = new Reclamo();
+        reclamo.setId(10L);
+        reclamo.setIdSegnalazione(20L);
+        when(reclamoDAO.doRetrieveByCodiceAndDropPoint("ABC123", 7L)).thenReturn(reclamo);
         when(segnalazioneService.accettaReclamoEChiudiSegnalazione(10L, 20L, "ABC123"))
                 .thenReturn(true, false);
 
@@ -169,6 +173,7 @@ class GestioneReclamoServletTest {
         when(reclamoDAO.accettaReclamo(10L, null)).thenReturn(true);
 
         Reclamo r = new Reclamo();
+        r.setIdSegnalazione(20L);
         r.setIdUtenteRichiedente(2L);
         when(reclamoDAO.doRetrieveById(10L)).thenReturn(r);
 
@@ -225,6 +230,9 @@ class GestioneReclamoServletTest {
         Segnalazione segRifiuto = new SegnalazioneOggetto();
         segRifiuto.setIdUtente(1L);
         when(segnalazioneService.trovaPerId(10L)).thenReturn(segRifiuto);
+        Reclamo reclamoRifiuto = new Reclamo();
+        reclamoRifiuto.setIdSegnalazione(10L);
+        when(reclamoDAO.doRetrieveById(5L)).thenReturn(reclamoRifiuto);
 
         servlet.doPost(request, response);
         verify(segnalazioneService).rifiutaReclamo(5L);
@@ -247,6 +255,7 @@ class GestioneReclamoServletTest {
         s.setIdUtente(99L);
         when(segnalazioneService.trovaPerId(2L)).thenReturn(s);
         Reclamo reclamoOwner = new Reclamo();
+        reclamoOwner.setIdSegnalazione(2L);
         reclamoOwner.setIdUtenteRichiedente(1L);
         when(reclamoDAO.doRetrieveById(1L)).thenReturn(reclamoOwner);
         when(segnalazioneService.gestisciConfermaScambio(1L, false)).thenReturn(false);
@@ -278,6 +287,63 @@ class GestioneReclamoServletTest {
         verify(response).sendRedirect("dettaglio-segnalazione?id=2&msg=scambio_completato");
     }
 
+    @Test
+    void testAzioniSuReclamoDiAltraSegnalazioneVengonoRifiutate() throws ServletException, IOException {
+        setupUtenteSession(1L);
+        when(request.getParameter("idReclamo")).thenReturn("10");
+        when(request.getParameter("idSegnalazione")).thenReturn("20");
+
+        Segnalazione segnalazione = new SegnalazioneOggetto();
+        segnalazione.setIdUtente(1L);
+        when(segnalazioneService.trovaPerId(20L)).thenReturn(segnalazione);
+
+        Reclamo reclamo = new Reclamo();
+        reclamo.setIdSegnalazione(21L);
+        when(reclamoDAO.doRetrieveById(10L)).thenReturn(reclamo);
+
+        for (String action : new String[]{"accetta", "rifiuta", "conferma_scambio"}) {
+            when(request.getParameter("action")).thenReturn(action);
+            servlet.doPost(request, response);
+        }
+
+        verify(response, times(3)).sendRedirect("index");
+        verify(reclamoDAO, never()).accettaReclamo(anyLong(), any());
+        verify(segnalazioneService, never()).rifiutaReclamo(anyLong());
+        verify(segnalazioneService, never()).gestisciConfermaScambio(anyLong(), anyBoolean());
+        verifyNoInteractions(emailService);
+    }
+
+    @Test
+    void testRitiroRifiutaCodiceDiAltroDropPointOReclamo() throws ServletException, IOException {
+        setupDropPointSession();
+        when(request.getParameter("action")).thenReturn("conferma_ritiro");
+        when(request.getParameter("idReclamo")).thenReturn("10");
+        when(request.getParameter("idSegnalazione")).thenReturn("20");
+        when(request.getParameter("codiceConsegna")).thenReturn("ABC123");
+
+        servlet.doPost(request, response);
+
+        Reclamo reclamo = new Reclamo();
+        reclamo.setId(11L);
+        reclamo.setIdSegnalazione(20L);
+        when(reclamoDAO.doRetrieveByCodiceAndDropPoint("ABC123", 7L)).thenReturn(reclamo);
+        servlet.doPost(request, response);
+
+        reclamo.setId(10L);
+        reclamo.setIdSegnalazione(21L);
+        servlet.doPost(request, response);
+
+        when(request.getParameter("codiceConsegna")).thenReturn(null, " ", "ABC123");
+        servlet.doPost(request, response);
+        servlet.doPost(request, response);
+        when(session.getAttribute("dropPoint")).thenReturn(new DropPoint());
+        servlet.doPost(request, response);
+
+        verify(response, times(6)).sendRedirect("area-drop-point?msg=codice_errato");
+        verify(reclamoDAO, times(3)).doRetrieveByCodiceAndDropPoint("ABC123", 7L);
+        verifyNoInteractions(segnalazioneService);
+    }
+
     private Utente setupUtenteSession(long id) {
         Utente u = new Utente();
         u.setId(id);
@@ -289,6 +355,7 @@ class GestioneReclamoServletTest {
 
     private void setupDropPointSession() {
         DropPoint dp = new DropPoint();
+        dp.setId(7L);
         when(request.getSession(false)).thenReturn(session);
         when(session.getAttribute("dropPoint")).thenReturn(dp);
     }

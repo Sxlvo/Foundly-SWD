@@ -55,6 +55,13 @@ public class GestioneReclamoServlet extends HttpServlet {
                 long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
                 long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
                 String codice = request.getParameter("codiceConsegna");
+                Long idDropPoint = dropPoint.getId();
+                Reclamo reclamo = codice == null || codice.isBlank() || idDropPoint == null
+                        ? null : reclamoDAO.doRetrieveByCodiceAndDropPoint(codice, idDropPoint);
+                if (reclamo == null || reclamo.getId() != idReclamo || reclamo.getIdSegnalazione() != idSegnalazione) {
+                    response.sendRedirect("area-drop-point?msg=codice_errato");
+                    return;
+                }
 
                 boolean successo = segnalazioneService.accettaReclamoEChiudiSegnalazione(idReclamo, idSegnalazione, codice);
                 response.sendRedirect("area-drop-point?msg=" + (successo ? "successo_consegna" : "codice_errato"));
@@ -100,7 +107,8 @@ public class GestioneReclamoServlet extends HttpServlet {
                 long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
                 long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
                 Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
-                if (s == null || s.getIdUtente() != utente.getId()) {
+                Reclamo reclamo = trovaReclamoDellaSegnalazione(idReclamo, idSegnalazione);
+                if (s == null || s.getIdUtente() != utente.getId() || reclamo == null) {
                     response.sendRedirect("index");
                     return;
                 }
@@ -123,8 +131,7 @@ public class GestioneReclamoServlet extends HttpServlet {
                 boolean ok = reclamoDAO.accettaReclamo(idReclamo, codice);
 
                 if (ok) {
-                    Reclamo r = reclamoDAO.doRetrieveById(idReclamo);
-                    Utente richiedente = (r != null) ? utenteService.trovaPerId(r.getIdUtenteRichiedente()) : null;
+                    Utente richiedente = utenteService.trovaPerId(reclamo.getIdUtenteRichiedente());
                     Utente finder = utente;
 
                     if (richiedente != null) {
@@ -161,7 +168,8 @@ public class GestioneReclamoServlet extends HttpServlet {
                 long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
                 long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
                 Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
-                if (s == null || s.getIdUtente() != utente.getId()) {
+                if (s == null || s.getIdUtente() != utente.getId()
+                        || trovaReclamoDellaSegnalazione(idReclamo, idSegnalazione) == null) {
                     response.sendRedirect("index");
                     return;
                 }
@@ -172,18 +180,16 @@ public class GestioneReclamoServlet extends HttpServlet {
                 long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
                 long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
                 Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
-                if (s == null) {
+                Reclamo reclamo = trovaReclamoDellaSegnalazione(idReclamo, idSegnalazione);
+                if (s == null || reclamo == null) {
                     response.sendRedirect("index");
                     return;
                 }
 
                 boolean isFinder = (s.getIdUtente() == utente.getId());
-                if (!isFinder) {
-                    Reclamo r = reclamoDAO.doRetrieveById(idReclamo);
-                    if (r == null || r.getIdUtenteRichiedente() != utente.getId()) {
-                        response.sendRedirect("index");
-                        return;
-                    }
+                if (!isFinder && reclamo.getIdUtenteRichiedente() != utente.getId()) {
+                    response.sendRedirect("index");
+                    return;
                 }
 
                 // Logica core
@@ -203,6 +209,14 @@ public class GestioneReclamoServlet extends HttpServlet {
         } catch (NumberFormatException e) {
             response.sendRedirect("index");
         }
+    }
+
+    private Reclamo trovaReclamoDellaSegnalazione(long idReclamo, long idSegnalazione) {
+        Reclamo reclamo = reclamoDAO.doRetrieveById(idReclamo);
+        if (reclamo == null || reclamo.getIdSegnalazione() != idSegnalazione) {
+            return null;
+        }
+        return reclamo;
     }
 
     private static String generaCodiceConsegna() {
