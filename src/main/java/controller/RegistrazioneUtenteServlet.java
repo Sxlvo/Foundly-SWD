@@ -23,15 +23,15 @@ public class RegistrazioneUtenteServlet extends HttpServlet {
         this.utenteService = utenteService;
     }
 
-    // Pattern password: Min 8 char, 1 Maiusc, 1 Minusc, 1 Numero, 1 Speciale (@$!%*?&._#-)
+    // Pattern password: 8..72 char, 1 Maiusc, 1 Minusc, 1 Numero, 1 Speciale (@$!%*?&._#-)
     private static final String PASSWORD_PATTERN =
-            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,}$";
+            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$";
 
     // Telefono: esattamente 10 cifre
     private static final String TELEFONO_PATTERN = "^\\d{10}$";
 
-    // Email base (non perfetta ma meglio di niente)
-    private static final String EMAIL_PATTERN = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
+    // Email senza backtracking quadratico (ReDoS-safe)
+    private static final String EMAIL_PATTERN = "^[^@\\s]+@[^@\\s.]+(?:\\.[^@\\s.]+)+$";
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)

@@ -7,8 +7,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.DropPoint;
 import model.service.DropPointService;
+import model.utils.ImageContentTypes;
 
 import java.io.IOException;
+import java.io.OutputStream;
 
 @WebServlet(name = "DropPointAvatarServlet", value = "/drop-point-avatar")
 public class DropPointAvatarServlet extends HttpServlet {
@@ -35,19 +37,19 @@ public class DropPointAvatarServlet extends HttpServlet {
 
         DropPoint dp = dropPointService.trovaPerId(id);
         if (dp == null || dp.getImmagine() == null || dp.getImmagine().length == 0) {
-            // nessun logo salvato -> 404 (oppure qui puoi servire un png di default)
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
 
-        String contentType = dp.getImmagineContentType();
-        if (contentType == null || contentType.isBlank()) {
-            contentType = "image/png";
-        }
+        String contentType = ImageContentTypes.normalizeOrDefault(
+                dp.getImmagineContentType(), "image/png");
 
         byte[] img = dp.getImmagine();
+        response.setHeader("X-Content-Type-Options", "nosniff");
         response.setContentType(contentType);
         response.setContentLength(img.length);
-        response.getOutputStream().write(img);
+        try (OutputStream os = response.getOutputStream()) {
+            os.write(img);
+        }
     }
 }

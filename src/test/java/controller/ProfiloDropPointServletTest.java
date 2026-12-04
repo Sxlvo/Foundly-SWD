@@ -176,10 +176,24 @@ class ProfiloDropPointServletTest {
 
         servlet.doPost(request, response);
 
-        // Verifichiamo che abbia settato l'immagine nel bean
-        // (Non possiamo controllare direttamente il campo privato facilmente,
-        // ma sappiamo che il service viene chiamato con l'oggetto modificato)
         verify(dropPointService).aggiornaProfilo(dp);
+    }
+
+    @Test
+    void testDoPost_LogoNonSupportatoRifiutato() throws ServletException, IOException {
+        DropPoint dp = new DropPoint();
+        dp.setId(5L);
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute("dropPoint")).thenReturn(dp);
+
+        when(logoPart.getSize()).thenReturn(40L);
+        when(logoPart.getContentType()).thenReturn("text/html");
+        when(request.getPart("logo")).thenReturn(logoPart);
+
+        servlet.doPost(request, response);
+
+        verify(dropPointService, never()).aggiornaProfilo(any());
+        verify(response).sendRedirect(contains("error=invalid_image"));
     }
 
     @Test

@@ -20,10 +20,14 @@ import model.service.SegnalazioneService;
 import model.service.UtenteService;
 
 import java.io.IOException;
-import java.util.UUID;
+import java.security.SecureRandom;
 
 @WebServlet(name = "GestioneReclamoServlet", value = "/gestione-reclamo")
 public class GestioneReclamoServlet extends HttpServlet {
+
+    private static final String CODICE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final int CODICE_LEN = 6;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final ReclamoDAO reclamoDAO = new ReclamoDAO();
     private final SegnalazioneService segnalazioneService = new SegnalazioneService();
@@ -63,48 +67,51 @@ public class GestioneReclamoServlet extends HttpServlet {
         // --- UTENTI (Finder/Owner) ---
         if (utente == null) { response.sendRedirect("login"); return; }
 
-        if ("invia".equals(action)) {
-            long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
-            Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
+        try {
+            if ("invia".equals(action)) {
+                long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
+                Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
 
-            if (s == null || s.getStato() != StatoSegnalazione.APERTA) {
-                response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=segnalazione_chiusa");
-                return;
-            }
-            if (reclamoDAO.doRetrieveBySegnalazioneAndUtente(idSegnalazione, utente.getId()) != null) {
-                response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=reclamo_esistente");
-                return;
-            }
-
-            Reclamo r = new Reclamo();
-            r.setIdSegnalazione(idSegnalazione);
-            r.setIdUtenteRichiedente(utente.getId());
-            r.setRispostaVerifica1(request.getParameter("risposta1"));
-            r.setRispostaVerifica2(request.getParameter("risposta2"));
-            boolean salvato = reclamoDAO.doSave(r);
-
-            if (salvato) {
-                Utente finder = utenteService.trovaPerId(s.getIdUtente());
-                if (finder != null && finder.getEmail() != null) {
-                    emailService.inviaNotificaNuovoReclamo(finder.getEmail(), s.getTitolo(), utente.getUsername());
+                if (s == null || s.getStato() != StatoSegnalazione.APERTA) {
+                    response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=segnalazione_chiusa");
+                    return;
                 }
-            }
-            response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=reclamo_inviato");
+                if (reclamoDAO.doRetrieveBySegnalazioneAndUtente(idSegnalazione, utente.getId()) != null) {
+                    response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=reclamo_esistente");
+                    return;
+                }
 
-        } else if ("accetta".equals(action)) {
-            long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
-            long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
-            Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
+                Reclamo r = new Reclamo();
+                r.setIdSegnalazione(idSegnalazione);
+                r.setIdUtenteRichiedente(utente.getId());
+                r.setRispostaVerifica1(request.getParameter("risposta1"));
+                r.setRispostaVerifica2(request.getParameter("risposta2"));
+                boolean salvato = reclamoDAO.doSave(r);
 
-            String codice = null;
-            String nomeDropPoint = null;
-            boolean isDropPoint = false;
+                if (salvato) {
+                    Utente finder = utenteService.trovaPerId(s.getIdUtente());
+                    if (finder != null && finder.getEmail() != null) {
+                        emailService.inviaNotificaNuovoReclamo(finder.getEmail(), s.getTitolo(), utente.getUsername());
+                    }
+                }
+                response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=reclamo_inviato");
 
-            if (s instanceof SegnalazioneOggetto) {
-                SegnalazioneOggetto so = (SegnalazioneOggetto) s;
-                if (so.getModalitaConsegna() == ModalitaConsegna.DROP_POINT) {
+            } else if ("accetta".equals(action)) {
+                long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
+                long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
+                Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
+                if (s == null || s.getIdUtente() != utente.getId()) {
+                    response.sendRedirect("index");
+                    return;
+                }
+
+                String codice = null;
+                String nomeDropPoint = null;
+                boolean isDropPoint = false;
+
+                if (s instanceof SegnalazioneOggetto so && so.getModalitaConsegna() == ModalitaConsegna.DROP_POINT) {
                     isDropPoint = true;
-                    codice = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+                    codice = generaCodiceConsegna();
 
                     // Recupero info DropPoint per la mail
                     if (so.getIdDropPoint() != null) {
@@ -112,71 +119,97 @@ public class GestioneReclamoServlet extends HttpServlet {
                         if (dp != null) nomeDropPoint = dp.getNomeAttivita();
                     }
                 }
-            }
 
-            boolean ok = reclamoDAO.accettaReclamo(idReclamo, codice);
+                boolean ok = reclamoDAO.accettaReclamo(idReclamo, codice);
 
-            if (ok) {
-                Reclamo r = reclamoDAO.doRetrieveById(idReclamo);
-                Utente richiedente = utenteService.trovaPerId(r.getIdUtenteRichiedente());
-                Utente finder = utente;
+                if (ok) {
+                    Reclamo r = reclamoDAO.doRetrieveById(idReclamo);
+                    Utente richiedente = (r != null) ? utenteService.trovaPerId(r.getIdUtenteRichiedente()) : null;
+                    Utente finder = utente;
 
-                // MAIL 1: FINDER
-                if (finder.getEmail() != null) {
-                    emailService.inviaConfermaAccettazioneFinder(
-                            finder.getEmail(),
-                            s.getTitolo(),
-                            richiedente.getNome() + " " + richiedente.getCognome(),
-                            codice,
-                            nomeDropPoint
-                    );
+                    if (richiedente != null) {
+                        // MAIL 1: FINDER
+                        if (finder.getEmail() != null) {
+                            emailService.inviaConfermaAccettazioneFinder(
+                                    finder.getEmail(),
+                                    s.getTitolo(),
+                                    richiedente.getNome() + " " + richiedente.getCognome(),
+                                    codice,
+                                    nomeDropPoint
+                            );
+                        }
+
+                        // MAIL 2: OWNER
+                        if (richiedente.getEmail() != null) {
+                            emailService.inviaReclamoAccettatoOwner(
+                                    richiedente.getEmail(),
+                                    s.getTitolo(),
+                                    finder.getNome() + " " + finder.getCognome(),
+                                    codice
+                            );
+                        }
+                    }
                 }
 
-                // MAIL 2: OWNER
-                if (richiedente.getEmail() != null) {
-                    emailService.inviaReclamoAccettatoOwner(
-                            richiedente.getEmail(),
-                            s.getTitolo(),
-                            finder.getNome() + " " + finder.getCognome(),
-                            codice
-                    );
-                }
-            }
-
-            if (isDropPoint) {
-                response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=attesa_ritiro");
-            } else {
-                response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=scambio_avviato");
-            }
-
-        } else if ("rifiuta".equals(action)) {
-            long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
-            long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
-            segnalazioneService.rifiutaReclamo(idReclamo);
-            response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=reclamo_rifiutato");
-
-        } else if ("conferma_scambio".equals(action)) {
-            long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
-            long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
-            Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
-
-            boolean isFinder = (s.getIdUtente() == utente.getId());
-
-            // Logica core
-            boolean finito = segnalazioneService.gestisciConfermaScambio(idReclamo, isFinder);
-
-            if (finito) {
-                // FIX CRUCIALE: Se  lo scambio è finito e io sono il finder, ho ricevuto +1 punto.
-                // Devo ricaricare l'utente dalla sessione per mostrare i punti aggiornati.
-                if (isFinder) {
-                    Utente utenteAggiornato = utenteService.trovaPerId(utente.getId());
-                    session.setAttribute("utente", utenteAggiornato);
+                if (isDropPoint) {
+                    response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=attesa_ritiro");
+                } else {
+                    response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=scambio_avviato");
                 }
 
-                response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=scambio_completato");
-            } else {
-                response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=conferma_registrata");
+            } else if ("rifiuta".equals(action)) {
+                long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
+                long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
+                Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
+                if (s == null || s.getIdUtente() != utente.getId()) {
+                    response.sendRedirect("index");
+                    return;
+                }
+                segnalazioneService.rifiutaReclamo(idReclamo);
+                response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=reclamo_rifiutato");
+
+            } else if ("conferma_scambio".equals(action)) {
+                long idReclamo = Long.parseLong(request.getParameter("idReclamo"));
+                long idSegnalazione = Long.parseLong(request.getParameter("idSegnalazione"));
+                Segnalazione s = segnalazioneService.trovaPerId(idSegnalazione);
+                if (s == null) {
+                    response.sendRedirect("index");
+                    return;
+                }
+
+                boolean isFinder = (s.getIdUtente() == utente.getId());
+                if (!isFinder) {
+                    Reclamo r = reclamoDAO.doRetrieveById(idReclamo);
+                    if (r == null || r.getIdUtenteRichiedente() != utente.getId()) {
+                        response.sendRedirect("index");
+                        return;
+                    }
+                }
+
+                // Logica core
+                boolean finito = segnalazioneService.gestisciConfermaScambio(idReclamo, isFinder);
+
+                if (finito) {
+                    if (isFinder) {
+                        Utente utenteAggiornato = utenteService.trovaPerId(utente.getId());
+                        session.setAttribute("utente", utenteAggiornato);
+                    }
+
+                    response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=scambio_completato");
+                } else {
+                    response.sendRedirect("dettaglio-segnalazione?id=" + idSegnalazione + "&msg=conferma_registrata");
+                }
             }
+        } catch (NumberFormatException e) {
+            response.sendRedirect("index");
         }
+    }
+
+    private static String generaCodiceConsegna() {
+        StringBuilder sb = new StringBuilder(CODICE_LEN);
+        for (int i = 0; i < CODICE_LEN; i++) {
+            sb.append(CODICE_CHARS.charAt(SECURE_RANDOM.nextInt(CODICE_CHARS.length())));
+        }
+        return sb.toString();
     }
 }

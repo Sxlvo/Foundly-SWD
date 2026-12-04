@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.Segnalazione;
 import model.service.SegnalazioneService;
+import model.utils.ImageContentTypes;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -36,16 +37,14 @@ public class SegnalazioneImgServlet extends HttpServlet {
 
         Segnalazione s = segnalazioneService.trovaPerId(id);
         if (s == null || s.getImmagine() == null || s.getImmagine().length == 0) {
-            // nessuna immagine: puoi mandare 404 o un placeholder
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
 
-        String contentType = s.getImmagineContentType();
-        if (contentType == null || contentType.isBlank()) {
-            contentType = "image/jpeg";
-        }
+        String contentType = ImageContentTypes.normalizeOrDefault(
+                s.getImmagineContentType(), "image/jpeg");
 
+        response.setHeader("X-Content-Type-Options", "nosniff");
         response.setContentType(contentType);
         response.setContentLength(s.getImmagine().length);
 

@@ -2,9 +2,7 @@ package model.service;
 
 import model.bean.Reclamo;
 import model.bean.Segnalazione;
-import model.bean.SegnalazioneOggetto;
 import model.bean.Utente;
-import model.bean.enums.ModalitaConsegna;
 import model.bean.enums.StatoSegnalazione;
 import model.dao.ReclamoDAO;
 import model.dao.SegnalazioneDAO;

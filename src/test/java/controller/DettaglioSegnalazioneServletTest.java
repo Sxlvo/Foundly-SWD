@@ -63,6 +63,11 @@ class DettaglioSegnalazioneServletTest {
         when(request.getParameter("id")).thenReturn(null);
         servlet.doGet(request, response);
         verify(response).sendRedirect("index");
+
+        clearInvocations(response);
+        when(request.getParameter("id")).thenReturn("non-numerico");
+        servlet.doGet(request, response);
+        verify(response).sendRedirect("index");
     }
 
     @Test
@@ -172,6 +177,12 @@ class DettaglioSegnalazioneServletTest {
         servlet.doPost(request, response);
 
         verify(segnalazioneService).eliminaSegnalazione(idSeg);
+        verify(response).sendRedirect("le-mie-segnalazioni");
+
+        clearInvocations(response, segnalazioneService);
+        when(request.getParameter("idSegnalazione")).thenReturn("invalid");
+        servlet.doPost(request, response);
+        verify(segnalazioneService, never()).eliminaSegnalazione(anyLong());
         verify(response).sendRedirect("le-mie-segnalazioni");
     }
 }

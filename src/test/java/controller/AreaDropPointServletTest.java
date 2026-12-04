@@ -131,6 +131,13 @@ class AreaDropPointServletTest {
 
         verify(request).setAttribute(eq("erroreGenerale"), anyString());
         verify(dropPointService, never()).registraDeposito(anyLong(), anyString());
+
+        // DropPoint rimosso dal DB nel frattempo
+        when(dropPointService.trovaPerId(1L)).thenReturn(null);
+        when(request.getContextPath()).thenReturn("/Foundly");
+        servlet.doPost(request, response);
+        verify(session).invalidate();
+        verify(response).sendRedirect("/Foundly/login");
     }
 
     // --- HELPER ---

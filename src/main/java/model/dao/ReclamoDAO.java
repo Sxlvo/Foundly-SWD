@@ -4,6 +4,7 @@ import model.ConPool;
 import model.bean.Reclamo;
 import model.bean.enums.StatoReclamo;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -174,7 +175,7 @@ public class ReclamoDAO {
                     r.setTitoloSegnalazione(rs.getString("seg_titolo"));
                     String imgPath = rs.getString("seg_immagine");
                     if (imgPath != null) {
-                        r.setImmagineSegnalazione(imgPath.getBytes());
+                        r.setImmagineSegnalazione(imgPath.getBytes(StandardCharsets.UTF_8));
                     }
                     list.add(r);
                 }

@@ -187,6 +187,7 @@ class GestioneReclamoServletTest {
         // Caso 2: Oggetto con modalità DROP_POINT
         clearInvocations(emailService, response);
         SegnalazioneOggetto so = new SegnalazioneOggetto();
+        so.setIdUtente(1L);
         so.setTitolo("Zaino");
         so.setModalitaConsegna(ModalitaConsegna.DROP_POINT);
         so.setIdDropPoint(7L);
@@ -205,6 +206,13 @@ class GestioneReclamoServletTest {
         assertNotNull(codeCaptor.getValue());
         assertEquals(6, codeCaptor.getValue().length());
         verify(response).sendRedirect("dettaglio-segnalazione?id=20&msg=attesa_ritiro");
+
+        // Caso 3: Utente non proprietario tenta di accettare (IDOR bloccato)
+        clearInvocations(response, reclamoDAO);
+        so.setIdUtente(999L);
+        servlet.doPost(request, response);
+        verify(reclamoDAO, never()).accettaReclamo(anyLong(), any());
+        verify(response).sendRedirect("index");
     }
 
     @Test
@@ -214,11 +222,23 @@ class GestioneReclamoServletTest {
         when(request.getParameter("idReclamo")).thenReturn("5");
         when(request.getParameter("idSegnalazione")).thenReturn("10");
 
+        Segnalazione segRifiuto = new SegnalazioneOggetto();
+        segRifiuto.setIdUtente(1L);
+        when(segnalazioneService.trovaPerId(10L)).thenReturn(segRifiuto);
+
         servlet.doPost(request, response);
         verify(segnalazioneService).rifiutaReclamo(5L);
         verify(response).sendRedirect("dettaglio-segnalazione?id=10&msg=reclamo_rifiutato");
 
-        // Conferma scambio: non ancora finito (owner)
+        // Rifiuto da non proprietario bloccato
+        clearInvocations(response, segnalazioneService);
+        segRifiuto.setIdUtente(99L);
+        when(segnalazioneService.trovaPerId(10L)).thenReturn(segRifiuto);
+        servlet.doPost(request, response);
+        verify(segnalazioneService, never()).rifiutaReclamo(anyLong());
+        verify(response).sendRedirect("index");
+
+        // Conferma scambio: non ancora finito (owner legittimo)
         when(request.getParameter("action")).thenReturn("conferma_scambio");
         when(request.getParameter("idReclamo")).thenReturn("1");
         when(request.getParameter("idSegnalazione")).thenReturn("2");
@@ -226,10 +246,25 @@ class GestioneReclamoServletTest {
         Segnalazione s = new SegnalazioneOggetto();
         s.setIdUtente(99L);
         when(segnalazioneService.trovaPerId(2L)).thenReturn(s);
+        Reclamo reclamoOwner = new Reclamo();
+        reclamoOwner.setIdUtenteRichiedente(1L);
+        when(reclamoDAO.doRetrieveById(1L)).thenReturn(reclamoOwner);
         when(segnalazioneService.gestisciConfermaScambio(1L, false)).thenReturn(false);
 
         servlet.doPost(request, response);
         verify(response).sendRedirect("dettaglio-segnalazione?id=2&msg=conferma_registrata");
+
+        // Conferma scambio da utente estraneo bloccata e ID malformato gestito
+        clearInvocations(response);
+        reclamoOwner.setIdUtenteRichiedente(777L);
+        servlet.doPost(request, response);
+        verify(response).sendRedirect("index");
+
+        clearInvocations(response);
+        when(request.getParameter("idReclamo")).thenReturn("abc");
+        servlet.doPost(request, response);
+        verify(response).sendRedirect("index");
+        when(request.getParameter("idReclamo")).thenReturn("1");
 
         // Conferma scambio: completato dal finder (ricarica utente in sessione)
         s.setIdUtente(1L);

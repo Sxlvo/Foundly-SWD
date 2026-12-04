@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
 import model.bean.Utente;
 import model.service.UtenteService;
+import model.utils.ImageContentTypes;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -92,7 +93,7 @@ public class ProfiloServlet extends HttpServlet {
         boolean removeAvatar = "true".equalsIgnoreCase(request.getParameter("removeAvatar"));
 
         // upload immagine profilo (campo "avatar")
-        Part avatarPart = null;
+        Part avatarPart;
         try {
             avatarPart = request.getPart("avatar");
         } catch (IllegalStateException | ServletException e) {
@@ -102,12 +103,16 @@ public class ProfiloServlet extends HttpServlet {
         boolean hasNewUpload = (avatarPart != null && avatarPart.getSize() > 0);
 
         if (hasNewUpload) {
+            String safeContentType = ImageContentTypes.normalizeOrNull(avatarPart.getContentType());
+            if (safeContentType == null) {
+                response.sendRedirect(request.getContextPath() + "/profilo?error=invalid_image");
+                return;
+            }
             try (InputStream is = avatarPart.getInputStream()) {
                 byte[] bytes = is.readAllBytes();
                 utente.setImmagineProfilo(bytes);
-                utente.setImmagineProfiloContentType(avatarPart.getContentType());
+                utente.setImmagineProfiloContentType(safeContentType);
             }
-            removeAvatar = false;
         } else if (removeAvatar) {
             utente.setImmagineProfilo(null);
             utente.setImmagineProfiloContentType(null);

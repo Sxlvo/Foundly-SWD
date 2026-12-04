@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.bean.Utente;
 import model.service.UtenteService;
+import model.utils.ImageContentTypes;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,16 +38,12 @@ public class AvatarServlet extends HttpServlet {
             return;
         }
 
-        String contentType = u.getImmagineProfiloContentType();
-        if (contentType == null || contentType.isBlank()) {
-            contentType = "image/jpeg";
-        }
+        String contentType = ImageContentTypes.normalizeOrDefault(
+                u.getImmagineProfiloContentType(), "image/jpeg");
 
         byte[] data = u.getImmagineProfilo();
 
-        // (opzionale) disabilita la cache se vuoi sempre l'ultima versione
-        // response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-
+        response.setHeader("X-Content-Type-Options", "nosniff");
         response.setContentType(contentType);
         response.setContentLength(data.length);
 
@@ -56,18 +53,17 @@ public class AvatarServlet extends HttpServlet {
     }
 
     private void sendDefaultAvatar(HttpServletResponse response) throws IOException {
-        // avatar di default: metti un file in src/main/webapp/assets/images/default-avatar.png
         try (InputStream is = getServletContext()
                 .getResourceAsStream("/assets/images/default-avatar.png")) {
 
             if (is == null) {
-                // nessun default: non mando contenuto
                 response.setStatus(HttpServletResponse.SC_NO_CONTENT);
                 return;
             }
 
             byte[] buffer = is.readAllBytes();
 
+            response.setHeader("X-Content-Type-Options", "nosniff");
             response.setContentType("image/png");
             response.setContentLength(buffer.length);
 

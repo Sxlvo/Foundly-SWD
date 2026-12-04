@@ -18,6 +18,7 @@ import model.bean.enums.StatoSegnalazione;
 import model.bean.enums.TipoSegnalazione;
 import model.service.DropPointService;
 import model.service.SegnalazioneService;
+import model.utils.ImageContentTypes;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -223,18 +224,26 @@ public class CreaSegnalazioneServlet extends HttpServlet {
                     Timestamp.valueOf(LocalDateTime.of(checkDate, LocalTime.NOON)));
 
             // Gestione immagine (opzionale)
-            Part filePart = null;
+            Part filePart;
             try {
                 filePart = request.getPart("immagine");
             } catch (IllegalStateException | ServletException e) {
-                // ignoriamo, verrà gestito sotto se necessario
+                filePart = null;
             }
 
             if (filePart != null && filePart.getSize() > 0) {
+                String safeContentType = ImageContentTypes.normalizeOrNull(filePart.getContentType());
+                if (safeContentType == null) {
+                    request.setAttribute("listaDropPoint", dropPointService.findAllApprovati());
+                    request.setAttribute("errore", "Formato immagine non supportato (usa JPEG, PNG, WebP o GIF).");
+                    request.getRequestDispatcher("/WEB-INF/jsp/crea_segnalazione.jsp")
+                            .forward(request, response);
+                    return;
+                }
                 try (InputStream is = filePart.getInputStream()) {
                     byte[] bytes = is.readAllBytes();
                     segnalazione.setImmagine(bytes);
-                    segnalazione.setImmagineContentType(filePart.getContentType());
+                    segnalazione.setImmagineContentType(safeContentType);
                 }
             } else {
                 segnalazione.setImmagine(null);

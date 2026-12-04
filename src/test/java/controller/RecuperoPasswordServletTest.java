@@ -164,7 +164,15 @@ class RecuperoPasswordServletTest {
 
         servlet.doPost(request, response);
 
+        verify(session).setAttribute("recuperoTentativi", 1);
         verify(request).setAttribute(eq("errore"), contains("Codice non valido"));
+
+        // Raggiungimento soglia brute-force (5° tentativo errato)
+        when(session.getAttribute("recuperoTentativi")).thenReturn(4);
+        when(request.getRequestDispatcher(contains("email.jsp"))).thenReturn(dispatcher);
+        servlet.doPost(request, response);
+        verify(session).removeAttribute("recuperoCodice");
+        verify(request).setAttribute(eq("errore"), contains("Troppi tentativi"));
     }
 
     @Test

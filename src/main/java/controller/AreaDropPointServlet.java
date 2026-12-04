@@ -62,7 +62,13 @@ public class AreaDropPointServlet extends HttpServlet {
         }
 
         // ricarico stato
-        dp = dropPointService.trovaPerId(dp.getId());
+        DropPoint refreshed = dropPointService.trovaPerId(dp.getId());
+        if (refreshed == null) {
+            session.invalidate();
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+        dp = refreshed;
         session.setAttribute("dropPoint", dp);
         request.setAttribute("dropPoint", dp);
 

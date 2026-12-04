@@ -59,6 +59,7 @@ class LoginServletTest {
         servlet.doPost(request, response);
 
         verify(session).removeAttribute("dropPoint");
+        verify(request).changeSessionId();
         verify(session).setAttribute("utente", utenteFinto);
         verify(session).setAttribute("ruoloLoggato", "CITTADINO");
         verify(session).setMaxInactiveInterval(30 * 60);
@@ -77,6 +78,7 @@ class LoginServletTest {
         servlet.doPost(request, response);
 
         verify(session).removeAttribute("utente");
+        verify(request).changeSessionId();
         verify(session).setAttribute("dropPoint", dpFinto);
         verify(session).setAttribute("ruoloLoggato", "DROPPOINT");
         verify(session).setMaxInactiveInterval(30 * 60);

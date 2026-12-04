@@ -38,8 +38,9 @@ public class LoginServlet extends HttpServlet {
         // 1) Provo login come UTENTE "cittadino"
         Utente utente = utenteService.login(email, password);
         if (utente != null) {
-            // se prima era loggato un Drop-Point lo sgancio
+            // se prima era loggato un Drop-Point lo sgancio e ruoto il session ID
             session.removeAttribute("dropPoint");
+            request.changeSessionId();
 
             session.setAttribute("utente", utente);
             session.setAttribute("ruoloLoggato", "CITTADINO");
@@ -52,8 +53,9 @@ public class LoginServlet extends HttpServlet {
         // 2) Provo login come DROP-POINT
         DropPoint dropPoint = dropPointService.login(email, password);
         if (dropPoint != null) {
-            // se prima era loggato un utente "cittadino" lo sgancio
+            // se prima era loggato un utente "cittadino" lo sgancio e ruoto il session ID
             session.removeAttribute("utente");
+            request.changeSessionId();
 
             session.setAttribute("dropPoint", dropPoint);
             session.setAttribute("ruoloLoggato", "DROPPOINT");

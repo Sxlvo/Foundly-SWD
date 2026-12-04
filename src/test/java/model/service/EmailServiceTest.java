@@ -66,10 +66,12 @@ class EmailServiceTest {
 
     @Test
     void testInviaAccettazioneDropPoint() throws Exception {
-        emailService.inviaAccettazioneDropPoint("dp@test.it", "Bar Centrale");
+        emailService.inviaAccettazioneDropPoint("dp@test.it", "Bar Centrale & <script>alert(1)</script>");
 
         String html = captureSentHtmlAndAssertHeader("dp@test.it", "Drop-Point Approvato");
-        assertTrue(html.contains("Bar Centrale"));
+        assertTrue(html.contains("Bar Centrale &amp; &lt;script&gt;alert(1)&lt;/script&gt;"));
+        assertEquals("", EmailService.escapeHtml(null));
+        assertEquals("&quot;&#39;", EmailService.escapeHtml("\"'"));
     }
 
     @Test

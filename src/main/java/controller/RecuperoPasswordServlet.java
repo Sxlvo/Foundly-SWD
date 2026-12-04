@@ -11,6 +11,8 @@ import model.service.EmailService;
 import model.service.UtenteService;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 
 @WebServlet(name = "RecuperoPasswordServlet", value = "/recupero-password")
@@ -19,8 +21,10 @@ public class RecuperoPasswordServlet extends HttpServlet {
     private final UtenteService utenteService = new UtenteService();
     private final EmailService emailService = new EmailService();
 
-    // durata codice in millisecondi (es. 15 minuti)
+    // durata codice in millisecondi (es. 15 minuti) e limite tentativi anti brute-force
     private static final long DURATA_CODICE_MS = 15 * 60 * 1000L;
+    private static final int MAX_TENTATIVI_CODICE = 5;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Override
     protected void doGet(HttpServletRequest request,
@@ -66,6 +70,7 @@ public class RecuperoPasswordServlet extends HttpServlet {
             session.setAttribute("recuperoEmail", email);
             session.setAttribute("recuperoCodice", codice);
             session.setAttribute("recuperoScadenza", scadenza);
+            session.setAttribute("recuperoTentativi", 0);
 
             try {
                 emailService.inviaCodiceRecuperoPassword(email, codice);
@@ -109,9 +114,7 @@ public class RecuperoPasswordServlet extends HttpServlet {
 
         if (System.currentTimeMillis() > scadenza) {
             // codice scaduto
-            session.removeAttribute("recuperoEmail");
-            session.removeAttribute("recuperoCodice");
-            session.removeAttribute("recuperoScadenza");
+            pulisciSessioneRecupero(session);
 
             request.setAttribute("errore",
                     "Il codice è scaduto. Richiedi un nuovo codice.");
@@ -124,8 +127,21 @@ public class RecuperoPasswordServlet extends HttpServlet {
         String nuovaPassword = request.getParameter("nuovaPassword");
         String confermaPassword = request.getParameter("confermaPassword");
 
-        // verifica codice
-        if (codiceInserito == null || !codiceInserito.equals(codiceSession)) {
+        // verifica codice in tempo costante con limite tentativi
+        if (codiceInserito == null || !MessageDigest.isEqual(
+                codiceInserito.getBytes(StandardCharsets.UTF_8),
+                codiceSession.getBytes(StandardCharsets.UTF_8))) {
+            Integer tentativiObj = (Integer) session.getAttribute("recuperoTentativi");
+            int tentativi = (tentativiObj == null ? 0 : tentativiObj) + 1;
+            if (tentativi >= MAX_TENTATIVI_CODICE) {
+                pulisciSessioneRecupero(session);
+                request.setAttribute("errore",
+                        "Troppi tentativi errati. Richiedi un nuovo codice.");
+                request.getRequestDispatcher("/WEB-INF/jsp/recupero_password_email.jsp")
+                        .forward(request, response);
+                return;
+            }
+            session.setAttribute("recuperoTentativi", tentativi);
             request.setAttribute("errore", "Codice non valido.");
             request.getRequestDispatcher("/WEB-INF/jsp/recupero_password_codice.jsp")
                     .forward(request, response);
@@ -142,9 +158,9 @@ public class RecuperoPasswordServlet extends HttpServlet {
             return;
         }
 
-        // opzionale: applica gli stessi controlli di sicurezza delle altre password
+        // applica gli stessi controlli di sicurezza e lunghezza massima (<= 72 per BCrypt)
         String patternPassword =
-                "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._-])[A-Za-z\\d@$!%*?&._-]{8,}$";
+                "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$";
 
         if (!nuovaPassword.matches(patternPassword)) {
             request.setAttribute("errore",
@@ -156,12 +172,9 @@ public class RecuperoPasswordServlet extends HttpServlet {
 
         // aggiorna password nel DB
         boolean aggiornato = utenteService.resetPasswordByEmail(emailSession, nuovaPassword);
-        // implementa resetPasswordByEmail(email, nuovaPassword) nel tuo service
 
         // pulizia attributi di sessione
-        session.removeAttribute("recuperoEmail");
-        session.removeAttribute("recuperoCodice");
-        session.removeAttribute("recuperoScadenza");
+        pulisciSessioneRecupero(session);
 
         if (!aggiornato) {
             request.setAttribute("errore",
@@ -177,9 +190,15 @@ public class RecuperoPasswordServlet extends HttpServlet {
                 .forward(request, response);
     }
 
+    private void pulisciSessioneRecupero(HttpSession session) {
+        session.removeAttribute("recuperoEmail");
+        session.removeAttribute("recuperoCodice");
+        session.removeAttribute("recuperoScadenza");
+        session.removeAttribute("recuperoTentativi");
+    }
+
     private String generaCodiceSeiCifre() {
-        SecureRandom random = new SecureRandom();
-        int codice = random.nextInt(1_000_000); // 0..999999
+        int codice = SECURE_RANDOM.nextInt(1_000_000); // 0..999999
         return String.format("%06d", codice);
     }
 }

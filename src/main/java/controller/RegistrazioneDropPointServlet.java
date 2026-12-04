@@ -14,15 +14,15 @@ public class RegistrazioneDropPointServlet extends HttpServlet {
 
     private final DropPointService dpService = new DropPointService();
 
-    // Pattern password: Min 8 char, 1 Maiusc, 1 Minusc, 1 Numero, 1 Speciale (@$!%*?&._#-)
+    // Pattern password: 8..72 char, 1 Maiusc, 1 Minusc, 1 Numero, 1 Speciale (@$!%*?&._#-)
     private static final String PASSWORD_PATTERN =
-            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,}$";
+            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$";
 
     // Telefono: esattamente 10 cifre
     private static final String TELEFONO_PATTERN = "^\\d{10}$";
 
-    // Email base
-    private static final String EMAIL_PATTERN = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
+    // Email senza backtracking quadratico (ReDoS-safe)
+    private static final String EMAIL_PATTERN = "^[^@\\s]+@[^@\\s.]+(?:\\.[^@\\s.]+)+$";
 
     // Provincia: due lettere
     private static final String PROVINCIA_PATTERN = "^[A-Za-z]{2}$";

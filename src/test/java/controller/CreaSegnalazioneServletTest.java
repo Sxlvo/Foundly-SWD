@@ -145,6 +145,15 @@ class CreaSegnalazioneServletTest {
         when(request.getParameter("specie")).thenReturn("");
         servlet.doPost(request, response);
         verify(request).setAttribute("errore", "Per una segnalazione di animale la specie è obbligatoria.");
+
+        // Immagine con Content-Type non consentito (anti-XSS)
+        setupCommonParams("OGGETTO");
+        when(request.getParameter("modalita_consegna")).thenReturn("DIRETTA");
+        when(request.getPart("immagine")).thenReturn(filePart);
+        when(filePart.getSize()).thenReturn(12L);
+        when(filePart.getContentType()).thenReturn("text/html");
+        servlet.doPost(request, response);
+        verify(request).setAttribute("errore", "Formato immagine non supportato (usa JPEG, PNG, WebP o GIF).");
         verifyNoInteractions(segnalazioneService);
     }
 

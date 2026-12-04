@@ -38,7 +38,13 @@ public class DettaglioSegnalazioneServlet extends HttpServlet {
             return;
         }
 
-        long id = Long.parseLong(idStr);
+        long id;
+        try {
+            id = Long.parseLong(idStr);
+        } catch (NumberFormatException e) {
+            response.sendRedirect("index");
+            return;
+        }
         Segnalazione s = segnalazioneService.trovaPerId(id);
 
         if (s == null) {
@@ -97,7 +103,13 @@ public class DettaglioSegnalazioneServlet extends HttpServlet {
         String idStr = request.getParameter("idSegnalazione");
 
         if ("delete".equals(action) && idStr != null) {
-            long id = Long.parseLong(idStr);
+            long id;
+            try {
+                id = Long.parseLong(idStr);
+            } catch (NumberFormatException e) {
+                response.sendRedirect("le-mie-segnalazioni");
+                return;
+            }
             HttpSession session = request.getSession(false);
             Utente utente = (session != null) ? (Utente) session.getAttribute("utente") : null;
             Segnalazione s = segnalazioneService.trovaPerId(id);

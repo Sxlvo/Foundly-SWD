@@ -154,10 +154,23 @@ class ProfiloServletTest {
 
         servlet.doPost(request, response);
 
-        // Verifica che l'immagine sia stata settata (indirettamente tramite service call)
-        // Poiché l'oggetto 'u' è modificato by reference, potremmo anche fare:
-        // assertNotNull(u.getImmagineProfilo());
         verify(utenteService).aggiornaProfilo(argThat(user -> user.getImmagineProfilo() != null));
+    }
+
+    @Test
+    void testDoPost_ImmagineNonSupportataRifiutata() throws ServletException, IOException {
+        Utente u = new Utente();
+        when(request.getSession(false)).thenReturn(session);
+        when(session.getAttribute("utente")).thenReturn(u);
+
+        when(part.getSize()).thenReturn(50L);
+        when(part.getContentType()).thenReturn("image/svg+xml");
+        when(request.getPart("avatar")).thenReturn(part);
+
+        servlet.doPost(request, response);
+
+        verify(utenteService, never()).aggiornaProfilo(any());
+        verify(response).sendRedirect(contains("error=invalid_image"));
     }
 
     @Test

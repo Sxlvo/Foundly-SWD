@@ -8,9 +8,17 @@ import jakarta.mail.internet.MimeMultipart;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 public class EmailService {
+    private static final ExecutorService EMAIL_EXECUTOR = Executors.newFixedThreadPool(4, runnable -> {
+        Thread thread = new Thread(runnable, "foundly-email-worker");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     private final Session session;
     private final String mittente;
     private final String nomeMittente = "Foundly";
@@ -27,7 +35,7 @@ public class EmailService {
     private static final String COLOR_MUTED   = "#757575"; // Testo Secondario (Grigio)
 
     public EmailService() {
-        this(task -> new Thread(task).start());
+        this(EMAIL_EXECUTOR::execute);
     }
 
     EmailService(Consumer<Runnable> asyncRunner) {
@@ -35,6 +43,9 @@ public class EmailService {
         Properties props = new Properties();
         props.put("mail.smtp.auth", "true");
         props.put("mail.smtp.starttls.enable", "true");
+        props.put("mail.smtp.starttls.required", "true");
+        props.put("mail.smtp.ssl.checkserveridentity", "true");
+        props.put("mail.smtp.ssl.protocols", "TLSv1.2 TLSv1.3");
         props.put("mail.smtp.host", "smtp.gmail.com");
         props.put("mail.smtp.port", "587");
 
@@ -69,7 +80,7 @@ public class EmailService {
     public void inviaAccettazioneDropPoint(String destinatario, String nomeAttivita) {
         String oggetto = "🎉 Drop-Point Approvato!";
         String body =
-                "<p>Gentile <strong>" + nomeAttivita + "</strong>,</p>" +
+                "<p>Gentile <strong>" + escapeHtml(nomeAttivita) + "</strong>,</p>" +
                         "<p>Siamo lieti di informarti che la tua richiesta di affiliazione è stata <strong>accettata</strong>.</p>" +
                         "<div style='background-color:#E8F5E9; border-left: 5px solid #4CAF50; padding: 15px; margin: 20px 0; color:#2E7D32;'>" +
                         "  <strong>Stato Attuale:</strong> ATTIVO<br>" +
@@ -86,7 +97,7 @@ public class EmailService {
         String body =
                 "<p>Un utente ha inviato una richiesta di restituzione per un oggetto che hai segnalato.</p>" +
                         getInfoBox("Oggetto", titoloOggetto) +
-                        getInfoBox("Richiedente", "@" + usernameRichiedente) +
+                        getInfoBox("Richiedente", "@" + (usernameRichiedente == null ? "" : usernameRichiedente)) +
                         "<p>Accedi all'applicazione per verificare le risposte di sicurezza e decidere se accettare la richiesta.</p>";
 
         inviaEmail(destinatario, oggetto, "Nuova Richiesta", body);
@@ -110,7 +121,7 @@ public class EmailService {
         }
 
         String body =
-                "<p>Ottime notizie! <strong>" + nomeFinder + "</strong> ha confermato che l'oggetto è tuo.</p>" +
+                "<p>Ottime notizie! <strong>" + escapeHtml(nomeFinder) + "</strong> ha confermato che l'oggetto è tuo.</p>" +
                         getInfoBox("Oggetto Recuperato", titoloOggetto) +
                         bloccoConsegna;
 
@@ -125,7 +136,7 @@ public class EmailService {
         if (codice != null && !codice.isBlank()) {
             // Caso Drop-Point
             istruzioni =
-                    "<p>Hai scelto di utilizzare un <strong>Drop-Point</strong> (" + nomeDropPoint + ").</p>" +
+                    "<p>Hai scelto di utilizzare un <strong>Drop-Point</strong> (" + escapeHtml(nomeDropPoint) + ").</p>" +
                             "<p>Per completare la restituzione:</p>" +
                             "<ol style='color:#555; line-height:1.6;'>" +
                             "  <li>Recati al Drop-Point selezionato portando l'oggetto.</li>" +
@@ -142,7 +153,7 @@ public class EmailService {
         }
 
         String body =
-                "<p>Hai confermato correttamente che l'oggetto appartiene a <strong>" + nomeRichiedente + "</strong>.</p>" +
+                "<p>Hai confermato correttamente che l'oggetto appartiene a <strong>" + escapeHtml(nomeRichiedente) + "</strong>.</p>" +
                         getInfoBox("Oggetto", titoloOggetto) +
                         "<hr style='border:0; border-top:1px solid #EEE; margin:20px 0;'>" +
                         istruzioni;
@@ -157,8 +168,8 @@ public class EmailService {
                 "<p>È stata ricevuta una nuova richiesta di affiliazione.</p>" +
                         "<div style='background-color:#FFF; border:1px solid #EEE; padding:15px; border-radius:8px; margin:15px 0;'>" +
                         "  <ul style='list-style:none; padding:0; margin:0; color:#555;'>" +
-                        "    <li style='margin-bottom:5px;'><strong>Attività:</strong> " + nomeAttivita + "</li>" +
-                        "    <li><strong>Città:</strong> " + citta + "</li>" +
+                        "    <li style='margin-bottom:5px;'><strong>Attività:</strong> " + escapeHtml(nomeAttivita) + "</li>" +
+                        "    <li><strong>Città:</strong> " + escapeHtml(citta) + "</li>" +
                         "  </ul>" +
                         "</div>" +
                         "<p>Accedi al pannello di amministrazione per valutare la richiesta.</p>";
@@ -173,16 +184,35 @@ public class EmailService {
     private String getBoxCodice(String codice) {
         return "<div style='text-align:center; margin:25px 0;'>" +
                 "  <span style='font-size:28px; font-weight:800; letter-spacing:4px; color:" + COLOR_PRIMARY + "; background:" + COLOR_ACCENT + "; padding:15px 30px; border-radius:8px; border:2px dashed " + COLOR_PRIMARY + "; display:inline-block;'>" +
-                codice +
+                escapeHtml(codice) +
                 "  </span>" +
                 "</div>";
     }
 
     private String getInfoBox(String label, String value) {
         return "<div style='margin-bottom:15px;'>" +
-                "  <span style='font-size:12px; color:#888; text-transform:uppercase; display:block;'>" + label + "</span>" +
-                "  <span style='font-size:16px; font-weight:600; color:" + COLOR_TEXT + "; display:block;'>" + value + "</span>" +
+                "  <span style='font-size:12px; color:#888; text-transform:uppercase; display:block;'>" + escapeHtml(label) + "</span>" +
+                "  <span style='font-size:16px; font-weight:600; color:" + COLOR_TEXT + "; display:block;'>" + escapeHtml(value) + "</span>" +
                 "</div>";
+    }
+
+    static String escapeHtml(String input) {
+        if (input == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder(input.length());
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            switch (c) {
+                case '&' -> sb.append("&amp;");
+                case '<' -> sb.append("&lt;");
+                case '>' -> sb.append("&gt;");
+                case '"' -> sb.append("&quot;");
+                case '\'' -> sb.append("&#39;");
+                default -> sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     private void inviaEmail(String destinatario, String oggetto, String preHeader, String bodyHtml) {
@@ -200,7 +230,7 @@ public class EmailService {
                 } catch (Exception e) {
                     message.setFrom(new InternetAddress(mittente));
                 }
-                message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(destinatario));
+                message.setRecipient(Message.RecipientType.TO, new InternetAddress(destinatario.trim(), true));
                 message.setSubject(oggetto, StandardCharsets.UTF_8.name());
 
                 String htmlFinale = getTemplateHtml(preHeader, bodyHtml);

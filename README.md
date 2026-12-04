@@ -4,6 +4,7 @@
 </div>
 
 [![Foundly CI](https://github.com/Sxlvo/Foundly-SWD/actions/workflows/ci.yml/badge.svg)](https://github.com/Sxlvo/Foundly-SWD/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Sxlvo/Foundly-SWD/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/Sxlvo/Foundly-SWD/actions/workflows/codeql-analysis.yml)
 [![Code Coverage](https://codecov.io/gh/Sxlvo/Foundly-SWD/branch/main/graph/badge.svg)](https://codecov.io/gh/Sxlvo/Foundly-SWD)
 [![Mutation Score 85%](https://img.shields.io/badge/Mutation%20Score-85%25-brightgreen)](mutation.md)
 
@@ -35,6 +36,7 @@ Usiamo JUnit e Mockito per verificare i flussi più importanti, come registrazio
 - Lab 4 · [Code coverage](coverage.md) e [Mutation testing](mutation.md)
 - [Lab 5 · Verifica con JML](verification.md)
 - [Lab 6 · Microbenchmark con JMH](benchmarking.md)
+- [Lab 7 · Analisi di sicurezza in GitHub](security.md)
 
 ## Autori
 

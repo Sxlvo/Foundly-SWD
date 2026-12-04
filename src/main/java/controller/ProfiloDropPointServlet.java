@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
 import model.bean.DropPoint;
 import model.service.DropPointService;
+import model.utils.ImageContentTypes;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -97,20 +98,26 @@ public class ProfiloDropPointServlet extends HttpServlet {
 
         boolean removeLogo = "true".equalsIgnoreCase(request.getParameter("removeLogo"));
 
-        Part logoPart = null;
+        Part logoPart;
         try {
             logoPart = request.getPart("logo");
-        } catch (Exception ignored) {}
+        } catch (IllegalStateException | ServletException e) {
+            logoPart = null;
+        }
 
         boolean hasNewUpload = (logoPart != null && logoPart.getSize() > 0);
 
         if (hasNewUpload) {
+            String safeContentType = ImageContentTypes.normalizeOrNull(logoPart.getContentType());
+            if (safeContentType == null) {
+                response.sendRedirect(request.getContextPath() + "/profilo-drop-point?error=invalid_image");
+                return;
+            }
             try (InputStream is = logoPart.getInputStream()) {
                 byte[] bytes = is.readAllBytes();
                 dp.setImmagine(bytes);
-                dp.setImmagineContentType(logoPart.getContentType());
+                dp.setImmagineContentType(safeContentType);
             }
-            removeLogo = false;
         } else if (removeLogo) {
             dp.setImmagine(null);
             dp.setImmagineContentType(null);
