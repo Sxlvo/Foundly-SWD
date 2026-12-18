@@ -14,10 +14,15 @@ jobs:
   build-and-test:
     name: Build and test with Java 21
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      checks: write
+      id-token: write
     steps:
       - name: Check out sources
         uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Java 21
@@ -31,7 +36,7 @@ jobs:
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
 
       - name: Publish JUnit test report
-        uses: dorny/test-reporter@v2
+        uses: dorny/test-reporter@v3
         if: success() || failure()
         with:
           name: Maven Test Results
@@ -58,6 +63,28 @@ jobs:
           directory: ./target/surefire-reports
           fail_ci_if_error: false
 
+      - name: Cache SonarQube packages
+        if: github.actor != 'dependabot[bot]'
+        uses: actions/cache@v6
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Authenticate with SonarQube Cloud
+        id: sonar_auth
+        if: github.actor != 'dependabot[bot]'
+        uses: SonarSource/sonarqube-auth-action@v1.2
+        continue-on-error: true
+        with:
+          export-env: "false"
+
+      - name: SonarQube Cloud Scan
+        if: github.actor != 'dependabot[bot]'
+        env:
+          SONAR_TOKEN: ${{ steps.sonar_auth.outputs.sonar-token || secrets.SONAR_TOKEN }}
+        run: ./mvnw --batch-mode --no-transfer-progress org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+
       - name: Run PITest mutation testing with quality gates
         run: ./mvnw --batch-mode --no-transfer-progress org.pitest:pitest-maven:mutationCoverage
 
@@ -82,7 +109,23 @@ jobs:
       - name: Check out sources
         uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: GitGuardian Secret Scanning
+        if: github.actor != 'dependabot[bot]'
+        uses: GitGuardian/ggshield-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
+
+      - name: Snyk Vulnerability Scan
+        if: github.actor != 'dependabot[bot]'
+        uses: snyk/actions/maven-3-jdk-21@v1
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high
 
       - name: Set up Java 21
         uses: actions/setup-java@v6
