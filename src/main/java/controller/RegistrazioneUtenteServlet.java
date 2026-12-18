@@ -24,9 +24,6 @@ public class RegistrazioneUtenteServlet extends HttpServlet {
         this.utenteService = utenteService;
     }
 
-    // Telefono: esattamente 10 cifre
-    private static final String TELEFONO_PATTERN = "^\\d{10}$";
-
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -64,26 +61,9 @@ public class RegistrazioneUtenteServlet extends HttpServlet {
             return;
         }
 
-        // Password
-        if (!PasswordUtils.isValidCredentialFormat(password)) {
-            request.setAttribute("errore",
-                    "La password non rispetta i requisiti (usa solo @$!%*?&._#-).");
-            request.getRequestDispatcher("/WEB-INF/jsp/registrazione_utente.jsp")
-                    .forward(request, response);
-            return;
-        }
-
-        // Email
-        if (!PasswordUtils.isValidEmailFormat(email)) {
-            request.setAttribute("errore", "Formato email non valido.");
-            request.getRequestDispatcher("/WEB-INF/jsp/registrazione_utente.jsp")
-                    .forward(request, response);
-            return;
-        }
-
-        // Telefono
-        if (!telefono.matches(TELEFONO_PATTERN)) {
-            request.setAttribute("errore", "Il numero di telefono deve contenere esattamente 10 cifre.");
+        String erroreFormato = PasswordUtils.validateRegistrationInputs(password, email, telefono);
+        if (erroreFormato != null) {
+            request.setAttribute("errore", erroreFormato);
             request.getRequestDispatcher("/WEB-INF/jsp/registrazione_utente.jsp")
                     .forward(request, response);
             return;

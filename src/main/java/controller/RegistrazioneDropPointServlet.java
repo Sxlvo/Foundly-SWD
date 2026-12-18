@@ -15,9 +15,6 @@ public class RegistrazioneDropPointServlet extends HttpServlet {
 
     private final DropPointService dpService = new DropPointService();
 
-    // Telefono: esattamente 10 cifre
-    private static final String TELEFONO_PATTERN = "^\\d{10}$";
-
     // Provincia: due lettere
     private static final String PROVINCIA_PATTERN = "^[A-Za-z]{2}$";
 
@@ -89,27 +86,9 @@ public class RegistrazioneDropPointServlet extends HttpServlet {
             return;
         }
 
-        // Password
-        if (!PasswordUtils.isValidCredentialFormat(password)) {
-            request.setAttribute("errore",
-                    "La password non rispetta i requisiti (usa solo @$!%*?&._#-).");
-            request.getRequestDispatcher("/WEB-INF/jsp/registrazione_droppoint.jsp")
-                    .forward(request, response);
-            return;
-        }
-
-        // Email
-        if (!PasswordUtils.isValidEmailFormat(email)) {
-            request.setAttribute("errore", "Formato email non valido.");
-            request.getRequestDispatcher("/WEB-INF/jsp/registrazione_droppoint.jsp")
-                    .forward(request, response);
-            return;
-        }
-
-        // Telefono
-        if (!telefono.matches(TELEFONO_PATTERN)) {
-            request.setAttribute("errore",
-                    "Il numero di telefono deve contenere esattamente 10 cifre.");
+        String erroreContatti = PasswordUtils.validateRegistrationInputs(password, email, telefono);
+        if (erroreContatti != null) {
+            request.setAttribute("errore", erroreContatti);
             request.getRequestDispatcher("/WEB-INF/jsp/registrazione_droppoint.jsp")
                     .forward(request, response);
             return;

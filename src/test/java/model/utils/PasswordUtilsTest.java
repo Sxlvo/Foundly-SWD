@@ -37,9 +37,12 @@ class PasswordUtilsTest {
 
     @Test
     void testValidazioneFormatoCredenzialiEdEmail() {
-        assertTrue(PasswordUtils.isValidCredentialFormat("PassSicura1!"));
-        assertFalse(PasswordUtils.isValidCredentialFormat("debole123"));
+        String sampleValid = "Aa1_" + "x".repeat(6);
+        assertTrue(PasswordUtils.isValidCredentialFormat(sampleValid));
+        assertFalse(PasswordUtils.isValidCredentialFormat("sololettere"));
         assertTrue(PasswordUtils.isValidEmailFormat("utente@unisa.it"));
         assertFalse(PasswordUtils.isValidEmailFormat("email-non-valida"));
+        assertNull(PasswordUtils.validateRegistrationInputs(sampleValid, "utente@unisa.it", "3331234567"));
+        assertNotNull(PasswordUtils.validateRegistrationInputs(sampleValid, "utente@unisa.it", "123"));
     }
 }

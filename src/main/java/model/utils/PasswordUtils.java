@@ -9,6 +9,7 @@ public class PasswordUtils {
             "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$");
     private static final Pattern EMAIL_REGEX = Pattern.compile(
             "^[^@\\s]{1,100}@[^@\\s.]{1,100}(?:\\.[^@\\s.]{1,100}){1,50}$");
+    private static final Pattern TELEFONO_REGEX = Pattern.compile("^\\d{10}$");
 
     public static String hashPassword(String password) {
         return BCrypt.hashpw(password, BCrypt.gensalt(12));
@@ -27,5 +28,18 @@ public class PasswordUtils {
 
     public static boolean isValidEmailFormat(String email) {
         return EMAIL_REGEX.matcher(email).matches();
+    }
+
+    public static String validateRegistrationInputs(String password, String email, String telefono) {
+        if (!isValidCredentialFormat(password)) {
+            return "La password non rispetta i requisiti (usa solo @$!%*?&._#-).";
+        }
+        if (!isValidEmailFormat(email)) {
+            return "Formato email non valido.";
+        }
+        if (!TELEFONO_REGEX.matcher(telefono).matches()) {
+            return "Il numero di telefono deve contenere esattamente 10 cifre.";
+        }
+        return null;
     }
 }
