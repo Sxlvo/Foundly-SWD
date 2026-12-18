@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  checks: write
 
 jobs:
   build-and-test:
@@ -36,7 +35,7 @@ jobs:
         run: ./mvnw --batch-mode --no-transfer-progress clean verify
 
       - name: Publish JUnit test report
-        uses: dorny/test-reporter@v3
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3
         if: success() || failure()
         with:
           name: Maven Test Results
@@ -45,7 +44,7 @@ jobs:
           fail-on-error: false
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4
         if: success() || failure()
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -56,7 +55,7 @@ jobs:
           fail_ci_if_error: false
 
       - name: Upload test results to Codecov
-        uses: codecov/test-results-action@v1
+        uses: codecov/test-results-action@0fa95f0e1eeaafde2c782583b36b28ad0d8c77d3 # v1
         if: ${{ !cancelled() }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -74,7 +73,7 @@ jobs:
       - name: Authenticate with SonarQube Cloud
         id: sonar_auth
         if: github.actor != 'dependabot[bot]'
-        uses: SonarSource/sonarqube-auth-action@v1.2
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
         continue-on-error: true
         with:
           export-env: "false"
@@ -111,21 +110,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: GitGuardian Secret Scanning
-        if: github.actor != 'dependabot[bot]'
-        uses: GitGuardian/ggshield-action@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
-
-      - name: Snyk Vulnerability Scan
-        if: github.actor != 'dependabot[bot]'
-        uses: snyk/actions/maven-3-jdk-21@v1
-        env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          args: --severity-threshold=high
 
       - name: Set up Java 21
         uses: actions/setup-java@v6
@@ -185,6 +169,21 @@ jobs:
           if blocking:
               raise SystemExit("Review the CodeQL findings in GitHub Code scanning.")
           PY
+
+      - name: GitGuardian Secret Scanning
+        if: github.actor != 'dependabot[bot]'
+        uses: GitGuardian/ggshield-action@60b8b0ad58c307757756e0aa127e23170ef73c2f # v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
+
+      - name: Snyk Vulnerability Scan
+        if: github.actor != 'dependabot[bot]'
+        uses: snyk/actions/maven-3-jdk-21@9adf32b1121593767fc3c057af55b55db032dc04 # v1
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high
 
       - name: Review dependency changes
         if: github.event_name == 'pull_request'

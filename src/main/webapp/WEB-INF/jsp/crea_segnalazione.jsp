@@ -166,7 +166,7 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Foto (Opzionale)</label>
+                            <span class="form-label">Foto (Opzionale)</span>
                             <label for="immagine" class="file-upload-label">
                                 <span class="material-icons file-upload-icon">cloud_upload</span>
                                 <span>Carica un'immagine</span>

@@ -48,6 +48,7 @@
                 <div class="input-group">
                     <span class="material-icons search-icon">search</span>
                     <input type="text" name="q"
+                           aria-label="Cerca per titolo"
                            placeholder="Cerca per titolo..."
                            value="${param.q}">
                 </div>
@@ -61,7 +62,7 @@
             <div class="filters-row">
                 <div class="filter-item">
                     <span class="material-icons">category</span>
-                    <select name="tipo">
+                    <select name="tipo" aria-label="Tipo di segnalazione">
                         <option value="">Tutti i tipi</option>
                         <option value="oggetto" ${param.tipo == 'oggetto' ? 'selected' : ''}>Oggetto</option>
                         <option value="animale" ${param.tipo == 'animale' ? 'selected' : ''}>Animale</option>
@@ -70,7 +71,7 @@
 
                 <div class="filter-item">
                     <span class="material-icons">sell</span>
-                    <select name="categoria">
+                    <select name="categoria" aria-label="Categoria">
                         <option value="">Tutte le categorie</option>
                         <option value="ELETTRONICA" ${param.categoria == 'ELETTRONICA' ? 'selected' : ''}>Elettronica</option>
                         <option value="DOCUMENTI" ${param.categoria == 'DOCUMENTI' ? 'selected' : ''}>Documenti</option>

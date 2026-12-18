@@ -270,12 +270,12 @@
                                             <input type="hidden" name="action" value="invia">
                                             <input type="hidden" name="idSegnalazione" value="${segnalazione.id}">
                                             <div class="question-group">
-                                                <label class="q-label-styled"><span class="q-step">1</span> ${segnalazione.domandaVerifica1}</label>
-                                                <input type="text" name="risposta1" required class="modern-input" placeholder="La tua risposta...">
+                                                <label for="risposta1" class="q-label-styled"><span class="q-step">1</span> ${segnalazione.domandaVerifica1}</label>
+                                                <input type="text" id="risposta1" name="risposta1" required class="modern-input" placeholder="La tua risposta...">
                                             </div>
                                             <div class="question-group">
-                                                <label class="q-label-styled"><span class="q-step">2</span> ${segnalazione.domandaVerifica2}</label>
-                                                <input type="text" name="risposta2" required class="modern-input" placeholder="La tua risposta...">
+                                                <label for="risposta2" class="q-label-styled"><span class="q-step">2</span> ${segnalazione.domandaVerifica2}</label>
+                                                <input type="text" id="risposta2" name="risposta2" required class="modern-input" placeholder="La tua risposta...">
                                             </div>
                                             <button class="btn-claim-modern">
                                                 Invia Reclamo <span class="material-icons">arrow_forward</span>

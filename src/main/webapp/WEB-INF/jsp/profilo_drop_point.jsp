@@ -51,11 +51,7 @@
         <div class="profile-header">
             <div class="profile-avatar-wrapper <%= hasLogo ? "has-avatar" : "" %>" id="avatarWrapper">
                 <div class="profile-avatar-large">
-                    <% if (hasLogo) { %>
-                    <img src="<%= logoUrl %>" alt="Logo Drop-Point" id="profileAvatarImg">
-                    <% } else { %>
-                    <img src="<%= logoUrl %>" alt="Logo Drop-Point" id="profileAvatarImg" style="display:none;">
-                    <% } %>
+                    <img src="<%= logoUrl %>" alt="Logo Drop-Point" id="profileAvatarImg"<%= hasLogo ? "" : " style=\"display:none;\"" %>>
                 </div>
 
                 <div class="avatar-remove-overlay" id="avatarRemoveOverlay" title="Rimuovi logo">
@@ -127,6 +123,7 @@
             <input type="file"
                    name="logo"
                    id="avatarInput"
+                   aria-label="Carica logo attività"
                    accept="image/*"
                    class="avatar-file-input">
 
@@ -149,7 +146,7 @@
 
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Nome Attività</span>
+                        <label for="nomeAttivitaInput" class="field-label">Nome Attività</label>
                         <span class="field-value view-mode" id="nomeAttivitaView"><%= dropPoint.getNomeAttivita() %></span>
                         <input type="text" class="field-input edit-mode" name="nomeAttivita" id="nomeAttivitaInput"
                                value="<%= dropPoint.getNomeAttivita() %>">
@@ -158,7 +155,7 @@
 
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Indirizzo</span>
+                        <label for="indirizzoInput" class="field-label">Indirizzo</label>
                         <span class="field-value view-mode" id="indirizzoView"><%= dropPoint.getIndirizzo() %></span>
                         <input type="text" class="field-input edit-mode" name="indirizzo" id="indirizzoInput"
                                value="<%= dropPoint.getIndirizzo() %>">
@@ -167,7 +164,7 @@
 
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Città</span>
+                        <label for="cittaInput" class="field-label">Città</label>
                         <span class="field-value view-mode" id="cittaView"><%= dropPoint.getCitta() %></span>
                         <input type="text" class="field-input edit-mode" name="citta" id="cittaInput"
                                value="<%= dropPoint.getCitta() %>">
@@ -176,7 +173,7 @@
 
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Provincia</span>
+                        <label for="provinciaInput" class="field-label">Provincia</label>
                         <span class="field-value view-mode" id="provinciaView"><%= dropPoint.getProvincia() %></span>
                         <input type="text" class="field-input edit-mode" name="provincia" id="provinciaInput"
                                value="<%= dropPoint.getProvincia() %>">
@@ -185,7 +182,7 @@
 
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Telefono</span>
+                        <label for="telefonoInput" class="field-label">Telefono</label>
                         <span class="field-value view-mode" id="telefonoView"><%= dropPoint.getTelefono() != null ? dropPoint.getTelefono() : "" %></span>
                         <input type="text" class="field-input edit-mode" name="telefono" id="telefonoInput"
                                value="<%= dropPoint.getTelefono() != null ? dropPoint.getTelefono() : "" %>">
@@ -194,7 +191,7 @@
 
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Orari di apertura</span>
+                        <label for="orariInput" class="field-label">Orari di apertura</label>
                         <span class="field-value view-mode" id="orariView"><%= dropPoint.getOrariApertura() != null ? dropPoint.getOrariApertura() : "" %></span>
                         <textarea class="field-input edit-mode" name="orariApertura" id="orariInput"><%= dropPoint.getOrariApertura() != null ? dropPoint.getOrariApertura() : "" %></textarea>
                     </div>

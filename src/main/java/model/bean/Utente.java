@@ -2,7 +2,13 @@ package model.bean;
 
 import model.bean.enums.Ruolo;
 
-public /*@ nullable_by_default @*/ class Utente {
+import java.io.Serial;
+import java.io.Serializable;
+
+public /*@ nullable_by_default @*/ class Utente implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
+
     private long id;
     private String username;
     private String email;

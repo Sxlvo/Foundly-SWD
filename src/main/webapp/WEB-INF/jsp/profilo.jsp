@@ -64,11 +64,7 @@
         <div class="profile-header">
             <div class="profile-avatar-wrapper <%= hasAvatar ? "has-avatar" : "" %>" id="avatarWrapper">
                 <div class="profile-avatar-large">
-                    <% if (hasAvatar) { %>
-                    <img src="<%= avatarUrl %>" alt="" id="profileAvatarImg">
-                    <% } else { %>
-                    <img src="<%= avatarUrl %>" alt="" id="profileAvatarImg" style="display:none;">
-                    <% } %>
+                    <img src="<%= avatarUrl %>" alt="" id="profileAvatarImg"<%= hasAvatar ? "" : " style=\"display:none;\"" %>>
                 </div>
 
                 <!-- overlay rosso con cestino -->
@@ -122,6 +118,7 @@
             <input type="file"
                    name="avatar"
                    id="avatarInput"
+                   aria-label="Carica foto profilo"
                    accept="image/*"
                    class="avatar-file-input">
 
@@ -149,7 +146,7 @@
                 <!-- USERNAME -->
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Username</span>
+                        <label for="usernameInput" class="field-label">Username</label>
                         <span class="field-value view-mode" id="usernameView"><%= utente.getUsername() %></span>
                         <input type="text"
                                class="field-input edit-mode"
@@ -162,7 +159,7 @@
                 <!-- NOME -->
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Nome</span>
+                        <label for="nomeInput" class="field-label">Nome</label>
                         <span class="field-value view-mode" id="nomeView"><%= utente.getNome() %></span>
                         <input type="text"
                                class="field-input edit-mode"
@@ -175,7 +172,7 @@
                 <!-- COGNOME -->
                 <div class="profile-edit-row">
                     <div class="edit-field-text">
-                        <span class="field-label">Cognome</span>
+                        <label for="cognomeInput" class="field-label">Cognome</label>
                         <span class="field-value view-mode" id="cognomeView"><%= utente.getCognome() %></span>
                         <input type="text"
                                class="field-input edit-mode"

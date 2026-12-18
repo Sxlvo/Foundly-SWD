@@ -144,8 +144,9 @@
               class="dp-form">
             <input type="hidden" name="action" value="deposito">
 
-            <label class="dp-label">Codice di Consegna (6 cifre)</label>
+            <label for="codiceDeposito" class="dp-label">Codice di Consegna (6 cifre)</label>
             <input type="text"
+                   id="codiceDeposito"
                    name="codice"
                    maxlength="6"
                    class="dp-input"
@@ -191,8 +192,9 @@
               class="dp-form">
             <input type="hidden" name="action" value="ritiro">
 
-            <label class="dp-label">Codice di Consegna (6 cifre)</label>
+            <label for="codiceRitiro" class="dp-label">Codice di Consegna (6 cifre)</label>
             <input type="text"
+                   id="codiceRitiro"
                    name="codice"
                    maxlength="6"
                    class="dp-input"

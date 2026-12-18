@@ -57,6 +57,7 @@
             <span class="material-icons dp-search-icon">search</span>
             <input type="text"
                    class="dp-search-input"
+                   aria-label="Cerca per nome, città o indirizzo"
                    placeholder="Cerca per nome, città o indirizzo...">
         </div>
     </section>

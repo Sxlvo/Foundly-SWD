@@ -9,6 +9,7 @@ import model.service.UtenteService;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.regex.Pattern;
 
 @WebServlet(name = "RegistrazioneUtenteServlet", value = "/registrazione-utente")
 public class RegistrazioneUtenteServlet extends HttpServlet {
@@ -23,15 +24,16 @@ public class RegistrazioneUtenteServlet extends HttpServlet {
         this.utenteService = utenteService;
     }
 
-    // Pattern password: 8..72 char, 1 Maiusc, 1 Minusc, 1 Numero, 1 Speciale (@$!%*?&._#-)
-    private static final String PASSWORD_PATTERN =
-            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$";
+    // Pattern credenziale: 8..72 char, 1 Maiusc, 1 Minusc, 1 Numero, 1 Speciale (@$!%*?&._#-)
+    private static final Pattern CREDENTIAL_REGEX = Pattern.compile(
+            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$");
 
     // Telefono: esattamente 10 cifre
     private static final String TELEFONO_PATTERN = "^\\d{10}$";
 
-    // Email senza backtracking quadratico (ReDoS-safe)
-    private static final String EMAIL_PATTERN = "^[^@\\s]+@[^@\\s.]+(?:\\.[^@\\s.]+)+$";
+    // Email senza backtracking quadratico e con ripetizioni limitate (anti-ReDoS e anti-StackOverflow)
+    private static final Pattern EMAIL_REGEX = Pattern.compile(
+            "^[^@\\s]{1,100}@[^@\\s.]{1,100}(?:\\.[^@\\s.]{1,100}){1,50}$");
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -71,7 +73,7 @@ public class RegistrazioneUtenteServlet extends HttpServlet {
         }
 
         // Password
-        if (!password.matches(PASSWORD_PATTERN)) {
+        if (!CREDENTIAL_REGEX.matcher(password).matches()) {
             request.setAttribute("errore",
                     "La password non rispetta i requisiti (usa solo @$!%*?&._#-).");
             request.getRequestDispatcher("/WEB-INF/jsp/registrazione_utente.jsp")
@@ -80,7 +82,7 @@ public class RegistrazioneUtenteServlet extends HttpServlet {
         }
 
         // Email
-        if (!email.matches(EMAIL_PATTERN)) {
+        if (!EMAIL_REGEX.matcher(email).matches()) {
             request.setAttribute("errore", "Formato email non valido.");
             request.getRequestDispatcher("/WEB-INF/jsp/registrazione_utente.jsp")
                     .forward(request, response);
