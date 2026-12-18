@@ -6,25 +6,17 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.service.DropPointService;
+import model.utils.PasswordUtils;
 
 import java.io.IOException;
-import java.util.regex.Pattern;
 
 @WebServlet(name = "RegistrazioneDropPointServlet", value = "/registrazione-droppoint")
 public class RegistrazioneDropPointServlet extends HttpServlet {
 
     private final DropPointService dpService = new DropPointService();
 
-    // Pattern credenziale: 8..72 char, 1 Maiusc, 1 Minusc, 1 Numero, 1 Speciale (@$!%*?&._#-)
-    private static final Pattern CREDENTIAL_REGEX = Pattern.compile(
-            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$");
-
     // Telefono: esattamente 10 cifre
     private static final String TELEFONO_PATTERN = "^\\d{10}$";
-
-    // Email senza backtracking quadratico e con ripetizioni limitate (anti-ReDoS e anti-StackOverflow)
-    private static final Pattern EMAIL_REGEX = Pattern.compile(
-            "^[^@\\s]{1,100}@[^@\\s.]{1,100}(?:\\.[^@\\s.]{1,100}){1,50}$");
 
     // Provincia: due lettere
     private static final String PROVINCIA_PATTERN = "^[A-Za-z]{2}$";
@@ -98,7 +90,7 @@ public class RegistrazioneDropPointServlet extends HttpServlet {
         }
 
         // Password
-        if (!CREDENTIAL_REGEX.matcher(password).matches()) {
+        if (!PasswordUtils.isValidCredentialFormat(password)) {
             request.setAttribute("errore",
                     "La password non rispetta i requisiti (usa solo @$!%*?&._#-).");
             request.getRequestDispatcher("/WEB-INF/jsp/registrazione_droppoint.jsp")
@@ -107,7 +99,7 @@ public class RegistrazioneDropPointServlet extends HttpServlet {
         }
 
         // Email
-        if (!EMAIL_REGEX.matcher(email).matches()) {
+        if (!PasswordUtils.isValidEmailFormat(email)) {
             request.setAttribute("errore", "Formato email non valido.");
             request.getRequestDispatcher("/WEB-INF/jsp/registrazione_droppoint.jsp")
                     .forward(request, response);

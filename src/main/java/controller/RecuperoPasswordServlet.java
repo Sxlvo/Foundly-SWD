@@ -9,12 +9,12 @@ import jakarta.servlet.http.HttpSession;
 import model.bean.Utente;
 import model.service.EmailService;
 import model.service.UtenteService;
+import model.utils.PasswordUtils;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.util.regex.Pattern;
 
 @WebServlet(name = "RecuperoPasswordServlet", value = "/recupero-password")
 public class RecuperoPasswordServlet extends HttpServlet {
@@ -26,8 +26,6 @@ public class RecuperoPasswordServlet extends HttpServlet {
     private static final long DURATA_CODICE_MS = 15 * 60 * 1000L;
     private static final int MAX_TENTATIVI_CODICE = 5;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final Pattern CREDENTIAL_REGEX = Pattern.compile(
-            "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$");
 
     @Override
     protected void doGet(HttpServletRequest request,
@@ -162,7 +160,7 @@ public class RecuperoPasswordServlet extends HttpServlet {
         }
 
         // applica gli stessi controlli di sicurezza e lunghezza massima (<= 72 per BCrypt)
-        if (!CREDENTIAL_REGEX.matcher(nuovaPassword).matches()) {
+        if (!PasswordUtils.isValidCredentialFormat(nuovaPassword)) {
             request.setAttribute("errore",
                     "La password non rispetta i requisiti di sicurezza.");
             request.getRequestDispatcher("/WEB-INF/jsp/recupero_password_codice.jsp")

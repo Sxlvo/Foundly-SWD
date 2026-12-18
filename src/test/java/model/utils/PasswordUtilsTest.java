@@ -34,4 +34,12 @@ class PasswordUtilsTest {
             PasswordUtils.checkPassword("password", null);
         });
     }
+
+    @Test
+    void testValidazioneFormatoCredenzialiEdEmail() {
+        assertTrue(PasswordUtils.isValidCredentialFormat("PassSicura1!"));
+        assertFalse(PasswordUtils.isValidCredentialFormat("debole123"));
+        assertTrue(PasswordUtils.isValidEmailFormat("utente@unisa.it"));
+        assertFalse(PasswordUtils.isValidEmailFormat("email-non-valida"));
+    }
 }

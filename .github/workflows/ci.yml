@@ -170,6 +170,26 @@ jobs:
               raise SystemExit("Review the CodeQL findings in GitHub Code scanning.")
           PY
 
+      - name: Review dependency changes
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown
+
+  secret-and-dependency-scan:
+    needs: build-and-test
+    name: Secret and Dependency Scans
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: GitGuardian Secret Scanning
         if: github.actor != 'dependabot[bot]'
         uses: GitGuardian/ggshield-action@60b8b0ad58c307757756e0aa127e23170ef73c2f # v1
@@ -184,10 +204,3 @@ jobs:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
           args: --severity-threshold=high
-
-      - name: Review dependency changes
-        if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@v5
-        with:
-          fail-on-severity: high
-          fail-on-scopes: runtime, development, unknown
