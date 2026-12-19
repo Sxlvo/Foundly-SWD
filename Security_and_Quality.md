@@ -2,15 +2,17 @@
 
 Abbiamo aggiunto tre controlli alla [CI di Foundly](.github/workflows/ci.yml). Ci servivano risposte a domande diverse. Abbiamo pubblicato una credenziale per errore? Le librerie che usiamo hanno problemi noti? Le nostre modifiche introducono difetti o codice duplicato?
 
-I risultati qui sotto si riferiscono al [commit 5c4c791](https://github.com/Sxlvo/Foundly-SWD/commit/5c4c7914e526584a40ef415c98eb4b4deee8bd0c) e alle dashboard consultate durante la verifica. In GitHub Actions abbiamo configurato `GITGUARDIAN_API_KEY`, `SNYK_TOKEN` e `SONAR_TOKEN` come segreti. Le scansioni esterne girano sui push e sulle pull request interne, esclusi gli aggiornamenti di Dependabot e le richieste da fork.
+Per il confronto iniziale abbiamo usato il [commit 5c4c791](https://github.com/Sxlvo/Foundly-SWD/commit/5c4c7914e526584a40ef415c98eb4b4deee8bd0c) e le dashboard consultate durante la verifica. In GitHub Actions abbiamo configurato `GITGUARDIAN_API_KEY`, `SNYK_TOKEN` e `SONAR_TOKEN` come segreti. Le scansioni esterne girano sui push e sulle pull request interne, esclusi gli aggiornamenti di Dependabot e le richieste da fork.
 
 ## GitGuardian · Credenziali nel codice
 
 GitGuardian monitora il repository e in CI controlla le modifiche con ggshield. Una [prima scansione](https://github.com/Sxlvo/Foundly-SWD/actions/runs/50341089720/job/155296504182) si è fermata su due password di esempio usate per provare il formato accettato dalla registrazione. La [scansione di 5c4c791](https://github.com/Sxlvo/Foundly-SWD/actions/runs/50343287068/job/155304228655) è passata con due occorrenze ignorate. In quel commit avevamo escluso tutta la cartella dei test. Per evitare che una credenziale vera passi inosservata abbiamo poi limitato le [eccezioni](.gitguardian.yaml) alle impronte dei due esempi.
 
-La dashboard, che considera anche la cronologia, riporta **7 incidenti aperti** di gravità High. Quattro riguardano test, due riguardano controlli sul formato della password e uno lo script di avvio di Aiven.
+Filtrando la dashboard per Foundly abbiamo trovato **7 segnalazioni High** nella cronologia. Ne abbiamo classificate 4 come *Test credential* perché erano password di esempio usate nei test di registrazione. Le altre 3 erano falsi positivi. Due riguardavano le regole sul formato delle password nella servlet e nella pagina di registrazione.
 
-Lo script chiede la password di MySQL all’avvio. Il valore fisso che abbiamo trovato serviva per l’archivio temporaneo del certificato pubblico di Aiven. Lo abbiamo sostituito con un valore casuale generato a ogni avvio. Prima di archiviare gli avvisi bisogna controllare tutte le occorrenze. Se troviamo credenziali reali le revochiamo e le sostituiamo.
+Il terzo caso riguardava lo script di Aiven. GitGuardian aveva interpretato come password del database il valore usato per proteggere l’archivio temporaneo del certificato pubblico. Lo script chiede la password MySQL separatamente. Nel [commit 8179779](https://github.com/Sxlvo/Foundly-SWD/commit/8179779) abbiamo anche sostituito il valore fisso dell’archivio con uno casuale a ogni avvio.
+
+Dopo la verifica, per Foundly risultano **0 incidenti aperti**. Tutte e 7 le segnalazioni restano visibili come *Ignored* con la relativa motivazione. Le eccezioni nella CI restano limitate ai due esempi.
 
 ## Snyk · Dipendenze e immagine Docker
 
