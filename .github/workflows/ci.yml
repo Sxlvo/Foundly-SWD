@@ -13,6 +13,8 @@ jobs:
   build-and-test:
     name: Build and test with Java 21
     runs-on: ubuntu-24.04
+    env:
+      RUN_SONAR: ${{ github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
     permissions:
       contents: read
       checks: write
@@ -63,7 +65,7 @@ jobs:
           fail_ci_if_error: false
 
       - name: Cache SonarQube packages
-        if: github.actor != 'dependabot[bot]'
+        if: env.RUN_SONAR == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.sonar/cache
@@ -72,20 +74,33 @@ jobs:
 
       - name: Authenticate with SonarQube Cloud
         id: sonar_auth
-        if: github.actor != 'dependabot[bot]'
+        if: env.RUN_SONAR == 'true'
         uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
         continue-on-error: true
         with:
           export-env: "false"
 
       - name: SonarQube Cloud Scan
-        if: github.actor != 'dependabot[bot]'
+        if: env.RUN_SONAR == 'true'
         env:
           SONAR_TOKEN: ${{ steps.sonar_auth.outputs.sonar-token || secrets.SONAR_TOKEN }}
-        run: ./mvnw --batch-mode --no-transfer-progress org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+        run: >-
+          ./mvnw --batch-mode --no-transfer-progress
+          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.qualitygate.wait=true
 
       - name: Run PITest mutation testing with quality gates
         run: ./mvnw --batch-mode --no-transfer-progress org.pitest:pitest-maven:mutationCoverage
+
+      - name: Save tested WAR for Docker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: foundly-war
+          path: target/Foundly-1.0-SNAPSHOT.war
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
       - name: Upload JaCoCo and PITest HTML reports
         uses: actions/upload-artifact@v7
@@ -178,27 +193,27 @@ jobs:
           fail-on-scopes: runtime, development, unknown
 
   secret-and-dependency-scan:
-    needs: build-and-test
+    if: github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     name: Secret and Dependency Scans
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - name: Check out sources
+        id: checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: GitGuardian Secret Scanning
-        if: github.actor != 'dependabot[bot]'
         uses: GitGuardian/ggshield-action@60b8b0ad58c307757756e0aa127e23170ef73c2f # v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
 
       - name: Snyk Vulnerability Scan
-        if: github.actor != 'dependabot[bot]'
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         uses: snyk/actions/maven-3-jdk-21@9adf32b1121593767fc3c057af55b55db032dc04 # v1
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}

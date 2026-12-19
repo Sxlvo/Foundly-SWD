@@ -1,0 +1,26 @@
+name: Dependabot Alert Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  vulnerability-alerts: read
+
+jobs:
+  dependabot-alerts:
+    name: Check Dependabot Alerts
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check for open Dependabot alerts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=$(gh api --paginate "repos/$GITHUB_REPOSITORY/dependabot/alerts?state=open&per_page=100" --jq 'length' | jq -s 'add // 0')
+          echo "Open Dependabot alerts: $count"
+          if [ "$count" -gt 0 ]; then
+            echo "::error::Review open alerts in Security → Dependabot."
+            exit 1
+          fi

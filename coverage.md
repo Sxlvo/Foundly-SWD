@@ -1,6 +1,6 @@
 # Lab 4 · Code coverage con JaCoCo
 
-JaCoCo **0.8.16** raccoglie la copertura mentre girano i test e genera i report HTML e XML. Durante `./mvnw clean verify` controlla ogni package. Le soglie sono **80% delle righe, 75% dei rami e 100% delle classi**.
+JaCoCo **0.8.16** avvia la raccolta con `prepare-agent`, genera i report HTML e XML nella fase `test` e controlla ogni package con `check` nella fase `verify`. Le soglie sono **80% delle righe, 75% dei rami e 100% delle classi**.
 
 ## Perché abbiamo scelto questi test
 
@@ -21,3 +21,5 @@ Il risultato finale parte quindi da una suite già ampia. Abbiamo aggiunto test 
 Codecov riporta **93,41%** perché nel suo calcolo le righe parzialmente coperte contano come mancate. Lo zero che compariva all’inizio era legato al caricamento del report. [Report Codecov del Lab 4](https://app.codecov.io/github/sxlvo/foundly-swd/commit/8f2da384ea504636c822ce1eb1f8d1cb34103fd4)
 
 Con il tempo disponibile ci siamo fermati dopo aver coperto i flussi principali e superato le soglie. Tra i punti meno coperti c’è `ConPool`, che gestisce le connessioni al database. Restano casi come l’assenza del driver JDBC e alcuni parametri opzionali dei Drop-Point. Daremmo priorità a questi parametri, perché incidono sulla risposta che riceve l’utente.
+
+Nella verifica su `5c4c791` restano fuori dai test il metodo `getCoordinates` che apre la connessione reale e il codice che crea i thread per l’invio delle email. Simuliamo entrambe le operazioni per rendere i test ripetibili. Per verificarle aggiungeremmo una prova di integrazione con servizi locali controllati.

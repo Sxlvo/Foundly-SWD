@@ -14,7 +14,7 @@ Il progetto usa Java 21, Jakarta Servlet 6.1, JSP, Tomcat 11 e MySQL. Maven comp
 
 ## Avvio con Aiven
 
-Servono Java 21, Tomcat 11 e il client MySQL. Imposta `JAVA_HOME` e `CATALINA_HOME` ed esegui i comandi dalla cartella del progetto.
+Servono Java 21, Tomcat 11, OpenSSL e il client MySQL. Imposta `JAVA_HOME` e `CATALINA_HOME` ed esegui i comandi dalla cartella del progetto.
 
 1. Inizializza il database con `bash scripts/avvia-aiven.sh --init-db`. Lo script chiede la password di `avnadmin`, crea il database `foundly` se manca e importa lo schema preservando le righe esistenti.
 2. Nella console di Aiven, verifica che `foundlyapp` abbia i permessi `SELECT`, `INSERT`, `UPDATE` e `DELETE` sul database.
@@ -37,6 +37,7 @@ Usiamo JUnit e Mockito per verificare i flussi più importanti, come registrazio
 - [Lab 5 · Verifica con JML](verification.md)
 - [Lab 6 · Microbenchmark con JMH](benchmarking.md)
 - [Lab 7 · Analisi di sicurezza in GitHub](security.md)
+- [Lab 8 · GitGuardian, Snyk e SonarQube Cloud](Security_and_Quality.md)
 
 ## Autori
 

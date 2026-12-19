@@ -62,8 +62,10 @@ fi
 trust_dir=$(mktemp -d /tmp/foundly-aiven.XXXXXXXX)
 trap 'rm -f "$trust_dir/aiven.p12"; rmdir "$trust_dir"' EXIT
 trust_store="$trust_dir/aiven.p12"
-"$JAVA_HOME/bin/keytool" -importcert -noprompt -alias aiven-project-ca -file "$ca_file" \
-    -keystore "$trust_store" -storetype PKCS12 -storepass changeit
+trust_password=$(openssl rand -hex 24)
+TRUST_PASSWORD="$trust_password" "$JAVA_HOME/bin/keytool" -importcert -noprompt \
+    -alias aiven-project-ca -file "$ca_file" -keystore "$trust_store" \
+    -storetype PKCS12 -storepass:env TRUST_PASSWORD
 
 export DB_USER=foundlyapp
 IFS= read -r -s -p "Password MySQL di $DB_USER: " DB_PASSKEY
@@ -73,7 +75,8 @@ if [[ -z $DB_PASSKEY ]]; then
     exit 1
 fi
 export DB_PASSKEY
-export DB_URL="jdbc:mysql://$host:$port/$db_name?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:$trust_store&trustCertificateKeyStoreType=PKCS12&trustCertificateKeyStorePassword=changeit&connectTimeout=10000"
+export DB_URL="jdbc:mysql://$host:$port/$db_name?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:$trust_store&trustCertificateKeyStoreType=PKCS12&trustCertificateKeyStorePassword=$trust_password&connectTimeout=10000"
+unset trust_password
 
 export CATALINA_BASE="$project_dir/target/tomcat-aiven"
 mkdir -p "$CATALINA_BASE"/{conf,logs,temp,webapps,work}

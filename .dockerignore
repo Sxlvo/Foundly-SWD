@@ -5,3 +5,4 @@
 !.mvn/**
 !src/
 !src/**
+!target/Foundly-1.0-SNAPSHOT.war

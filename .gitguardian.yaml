@@ -1,4 +1,8 @@
 version: 2
 secret:
-  ignored_paths:
-    - "src/test/**"
+  # Solo i due esempi fittizi di PasswordUtilsTest nel commit 5544ea8.
+  ignored_matches:
+    - name: PasswordUtilsTest - formato valido
+      match: d794f6a22d7d955560ed54d9dac3e2f3ff913d09ceafcb00a560f0d77d187a26
+    - name: PasswordUtilsTest - formato non valido
+      match: 1a9f249e4858f83cf449d73bcc3a2783e472e80e2be703dbd42ee79edd7edbe9

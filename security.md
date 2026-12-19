@@ -10,7 +10,7 @@ Nella [CI](.github/workflows/ci.yml) l’analisi parte dopo la build, i test, Ja
 
 ## Secret Scanning e Push Protection
 
-Secret Scanning cerca segreti riconoscibili nei file e nella cronologia. Push Protection può fermare un push che contiene un segreto supportato. Le impostazioni del repository e gli alert si controllano da GitHub. I log della CI documentano gli altri controlli.
+Secret Scanning cerca segreti riconoscibili nei file e nella cronologia. Abbiamo attivato Push Protection per bloccare i push che contengono segreti supportati. Usiamo i rilevatori di GitHub, senza regole personalizzate.
 
 Foundly legge le credenziali del database e della posta dall’ambiente. Docker Compose usa file locali esclusi da Git e i token della CI sono nei segreti di GitHub Actions. Se una credenziale viene pubblicata, la revochiamo sul servizio che l’ha emessa, la sostituiamo e aggiorniamo il segreto usato dal progetto.
 
@@ -18,7 +18,7 @@ Foundly legge le credenziali del database e della posta dall’ambiente. Docker 
 
 Abbiamo configurato [Dependabot](.github/dependabot.yml) per proporre aggiornamenti Maven ogni giorno e delle GitHub Actions ogni settimana. Le PR sono assegnate a `Sxlvo`. Le rivediamo singolarmente e controlliamo la CI prima di unirle.
 
-Il token della prima CI non aveva accesso all’elenco degli alert e GitHub ha risposto **HTTP 403**. Le segnalazioni sulle dipendenze già presenti vanno quindi controllate in **Security → Dependabot**. Per le nuove dipendenze la CI usa **Dependency Review** sulle pull request e fallisce se viene introdotta una vulnerabilità nota di gravità **High o Critical**.
+Nella prima CI GitHub ha risposto **HTTP 403**. Il permesso per CodeQL non dava accesso agli avvisi Dependabot. Il workflow [Dependabot Alert Check](.github/workflows/dependabot-alerts.yml) usa il [permesso di sola lettura](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) `vulnerability-alerts: read`. A ogni push su `main` o su avvio manuale controlla gli avvisi aperti e fallisce se ne trova anche uno o se la richiesta fallisce. È un controllo separato dalla CI. Sulle pull request **Dependency Review** blocca l’introduzione di nuove dipendenze con vulnerabilità High o Critical.
 
 ## Correzioni principali
 
@@ -32,8 +32,8 @@ Nel controllo successivo abbiamo corretto anche la gestione dei reclami. Prima d
 | --- | --- |
 | Test e copertura dopo la correzione | 201 test passati in locale e soglie JaCoCo rispettate |
 | Mutation testing dopo la correzione | 85% in locale, con 1.126 mutanti rilevati su 1.321 |
-| CodeQL | Analisi caricata. Il numero di alert per gravità si verifica nella scheda Security |
-| Dependabot | PR di aggiornamento presenti. Gli alert aperti si verificano nella scheda Security |
-| Secret Scanning e Push Protection | Impostazioni e alert da confermare nella scheda Security |
+| [Code scanning](https://github.com/Sxlvo/Foundly-SWD/security/code-scanning) | 0 avvisi aperti su `main` per tutte le gravità |
+| [Dependabot](https://github.com/Sxlvo/Foundly-SWD/security/dependabot) | 0 avvisi aperti per tutte le gravità. Le proposte di aggiornamento si vedono nelle PR |
+| [Secret Scanning](https://github.com/Sxlvo/Foundly-SWD/security/secret-scanning) | 0 avvisi aperti su GitHub, Push Protection attiva |
 
-Diamo priorità agli avvisi High e Critical. Per gli altri valutiamo quali flussi possono essere coinvolti. Registriamo il tempo di risoluzione quando abbiamo la data di apertura e quella di chiusura dell’avviso. [Prima run del Lab 7](https://github.com/Sxlvo/Foundly-SWD/actions/runs/47317844900) · [Analisi CodeQL](https://github.com/Sxlvo/Foundly-SWD/actions/runs/47317844960)
+Abbiamo ricontrollato le tre dashboard GitHub con `main` a `5c4c791`. Mancano avvisi chiusi con cui calcolare un tempo medio di risoluzione. Diamo precedenza ai casi High e Critical e valutiamo gli altri in base ai flussi coinvolti. [Prima run del Lab 7](https://github.com/Sxlvo/Foundly-SWD/actions/runs/47317844900) · [Analisi CodeQL](https://github.com/Sxlvo/Foundly-SWD/actions/runs/47317844960) · [Risultati dei servizi esterni](Security_and_Quality.md)
