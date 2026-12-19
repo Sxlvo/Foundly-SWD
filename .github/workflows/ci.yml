@@ -34,7 +34,17 @@ jobs:
           cache: maven
 
       - name: Build, run tests and enforce JaCoCo quality gates
-        run: ./mvnw --batch-mode --no-transfer-progress clean verify
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/maven-verify.log"
+          if ./mvnw --batch-mode --no-transfer-progress clean verify 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          # Retry resolution failures only, never a failed test or coverage check.
+          grep -q 'PluginResolutionException' "$log" || exit 1
+          echo "::warning::Maven plugin resolution failed. Retrying once with a fresh lookup."
+          sleep 15
+          ./mvnw --batch-mode --no-transfer-progress -U clean verify
 
       - name: Publish JUnit test report
         uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3
