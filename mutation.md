@@ -2,7 +2,9 @@
 
 JaCoCo ci dice quali istruzioni vengono eseguite dai test. Con PITest abbiamo anche verificato se i test si accorgono di piccoli cambiamenti nel codice, come una condizione invertita o un’assegnazione rimossa.
 
-Abbiamo usato **PITest 1.30.2** con il plugin JUnit 5 **1.2.3**, indicando le classi e i test dei package `controller.*` e `model.*`. La CI genera report HTML e XML e richiede almeno **80% di mutation score** e **80% di copertura delle righe**.
+Per le misure del Lab 4 abbiamo usato **PITest 1.30.2** con il plugin JUnit 5 **1.2.3**, indicando le classi e i test dei package `controller.*` e `model.*`. La CI genera report HTML e XML e richiede almeno **80% di mutation score** e **80% di copertura delle righe**.
+
+Il [POM](pom.xml) è poi passato a PITest 1.31.0. La tabella conserva le misure del Lab 4 per confrontare i test prima e dopo le modifiche a parità di versione.
 
 ## Cosa abbiamo migliorato
 

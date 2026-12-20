@@ -12,6 +12,30 @@ Foundly è un’applicazione web per segnalare, cercare e restituire oggetti sma
 
 Il progetto usa Java 21, Jakarta Servlet 6.1, JSP, Tomcat 11 e MySQL. Maven compila l’app e produce il WAR. Il codice segue il modello MVC, con servizi per le regole dell’app e DAO per l’accesso al database.
 
+## Avvio locale con Docker
+
+Per provare Foundly basta Docker Desktop con Compose. Il database di prova resta sul computer ed è separato da Aiven. Dalla radice del progetto, su macOS o Linux con OpenSSL, crea le due password locali al primo avvio. Il blocco conserva i file già presenti.
+
+```bash
+(
+  set -eu
+  umask 077
+  mkdir -p .local-secrets
+  for file in .local-secrets/db-password .local-secrets/db-root-password; do
+    if [ ! -e "$file" ]; then
+      openssl rand -hex 24 > "$file"
+    fi
+    test -s "$file"
+  done
+)
+docker compose up -d --build
+docker compose ps
+```
+
+Quando `db` e `web` risultano `healthy`, apri [Foundly locale](http://127.0.0.1:18083/Foundly/index). MySQL importa lo schema al primo avvio del volume. Conserva i due file fuori da Git. Se il volume esiste già, servono le password usate per inizializzarlo.
+
+Per leggere i log usa `docker compose logs --tail=50 db web`. Per fermare e rimuovere i container usa `docker compose down`. Il volume conserva i dati. L’opzione `-v` lo eliminerebbe.
+
 ## Avvio con Aiven
 
 Servono Java 21, Tomcat 11, OpenSSL e il client MySQL. Imposta `JAVA_HOME` e `CATALINA_HOME` ed esegui i comandi dalla cartella del progetto.
